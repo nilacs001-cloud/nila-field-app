@@ -19,7 +19,22 @@ function runFetch_(fn, args) {
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }, function () { throw { error: 'เชื่อมต่อระบบไม่ได้ ตรวจสอบสัญญาณอินเทอร์เน็ต', offline: true }; })
     .then(function (t) { var o; try { o = JSON.parse(t); } catch (e) { throw { error: 'ตอบกลับไม่ถูกต้อง' }; } if (o.ok === false) throw o; return o; }, function (e) { throw e && e.error ? e : { error: e && e.message ? e.message : String(e) }; });
 }
-function run_(fn, args) { if (APPCFG && APPCFG.apiUrl) return runFetch_(fn, args); return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(function (s) { var o; try { o = JSON.parse(s); } catch (e) { return no({ error: 'ตอบกลับไม่ถูกต้อง' }); } if (o.ok === false) no(o); else ok(o); }).withFailureHandler(function (e) { no({ error: e && e.message ? e.message : String(e) }); }); r[fn].apply(r, args); }); }
+function run0_(fn, args) { if (APPCFG && APPCFG.apiUrl) return runFetch_(fn, args); return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(function (s) { var o; try { o = JSON.parse(s); } catch (e) { return no({ error: 'ตอบกลับไม่ถูกต้อง' }); } if (o.ok === false) no(o); else ok(o); }).withFailureHandler(function (e) { no({ error: e && e.message ? e.message : String(e) }); }); r[fn].apply(r, args); }); }
+/* v64 · ตัวบอกว่ากำลังโหลด: ทุกคำขอไปหลังบ้านจะขึ้นแถบวิ่งด้านบน */
+var NET = 0;
+function run_(fn, args) { NET++; $('#pbar').classList.add('on'); function off() { NET = Math.max(0, NET - 1); if (!NET) $('#pbar').classList.remove('on'); } return run0_(fn, args).then(function (r) { off(); return r; }, function (e) { off(); throw e; }); }
+var BOOT_T = null;
+function bootShow(t) { $('#bootTxt').textContent = t || 'กำลังโหลดข้อมูล…'; $('#bootSlow').classList.add('hidden'); $('#boot').classList.remove('hidden'); clearTimeout(BOOT_T); BOOT_T = setTimeout(function () { $('#bootSlow').classList.remove('hidden'); }, 7000); }
+function bootHide() { clearTimeout(BOOT_T); $('#boot').classList.add('hidden'); }
+var WAIT_N = 0, WAIT_T = null, WAIT_S = null;
+/* หน้าต่างรอแบบบัง: ขึ้นเมื่อรอเกิน 0.2 วินาที (กันกระพริบ) และบอก "สัญญาณช้า" เมื่อเกิน 7 วินาที */
+function wait_(p, msg) {
+  WAIT_N++; clearTimeout(WAIT_T); clearTimeout(WAIT_S);
+  WAIT_T = setTimeout(function () { $('#busyTxt').textContent = msg || 'กำลังโหลด…'; $('#busySlow').classList.add('hidden'); $('#busy').classList.remove('hidden'); WAIT_S = setTimeout(function () { $('#busySlow').classList.remove('hidden'); }, 7000); }, 200);
+  function done() { WAIT_N = Math.max(0, WAIT_N - 1); if (!WAIT_N) { clearTimeout(WAIT_T); clearTimeout(WAIT_S); $('#busy').classList.add('hidden'); } }
+  return p.then(function (r) { done(); return r; }, function (e) { done(); throw e; });
+}
+function skel(n) { var h = ''; for (var i = 0; i < (n || 3); i++) h += '<div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>'; return h; }
 function tokGet() { try { var o = JSON.parse(localStorage.getItem('ocr_auth') || 'null'); if (o && o.token && o.exp > Date.now()) return o.token; } catch (e) { } return null; }
 function tokSet(t, exp) { TOKEN = t || null; try { if (t) localStorage.setItem('ocr_auth', JSON.stringify({ token: t, exp: exp })); else localStorage.removeItem('ocr_auth'); } catch (e) { } }
 function call(a, p) { return run_('api', [a, JSON.stringify(p || {}), TOKEN]).catch(function (e) { if (e && e.needLogin) { tokSet(null); showLogin('หมดเวลาการเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่'); } throw e; }); }
@@ -28,21 +43,21 @@ function toast(t, ms) { var el = $('#toast'); el.textContent = t; el.classList.r
 function thaiDay(iso) { try { return new Date(iso + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; } }
 /* ---- เข้าสู่ระบบ ---- */
 var LG_EMAIL = '';
-function showLogin(msg) { ME = null; HOME = null; $('#home').classList.add('hidden'); $('#form').classList.add('hidden'); $('#login').classList.remove('hidden'); lgMsg(msg || '', !!msg); $('#lg1').classList.remove('hidden'); $('#lg2').classList.add('hidden'); try { $('#lgEmail').value = localStorage.getItem('ocr_email') || ''; } catch (e) { } }
+function showLogin(msg) { bootHide(); ME = null; HOME = null; $('#home').classList.add('hidden'); $('#form').classList.add('hidden'); $('#login').classList.remove('hidden'); lgMsg(msg || '', !!msg); $('#lg1').classList.remove('hidden'); $('#lg2').classList.add('hidden'); try { $('#lgEmail').value = localStorage.getItem('ocr_email') || ''; } catch (e) { } }
 function lgMsg(t, bad) { var m = $('#lgMsg'); m.textContent = t; m.classList.toggle('bad', !!bad); }
 $('#lg1').onsubmit = function (ev) { ev.preventDefault(); var b = $('#lgSend'); b.disabled = true; lgMsg('กำลังส่งรหัส…'); run_('requestOtp', [$('#lgEmail').value]).then(function (r) { LG_EMAIL = r.email; try { localStorage.setItem('ocr_email', r.email); } catch (e) { } $('#lgTo').textContent = r.email; $('#lg1').classList.add('hidden'); $('#lg2').classList.remove('hidden'); $('#lgCode').value = ''; lgMsg('ส่งรหัสแล้ว'); $('#lgCode').focus(); }).catch(function (e) { lgMsg(e.error, true); }).then(function () { b.disabled = false; }); };
 $('#lgCode').oninput = function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); };
-$('#lg2').onsubmit = function (ev) { ev.preventDefault(); var b = $('#lgVerify'); b.disabled = true; lgMsg('กำลังตรวจรหัส…'); run_('verifyOtp', [LG_EMAIL, $('#lgCode').value]).then(function (r) { tokSet(r.token, r.exp); lgMsg(''); return boot(); }).catch(function (e) { lgMsg(e.error, true); }).then(function () { b.disabled = false; }); };
+$('#lg2').onsubmit = function (ev) { ev.preventDefault(); var b = $('#lgVerify'); b.disabled = true; lgMsg('กำลังตรวจรหัส…'); run_('verifyOtp', [LG_EMAIL, $('#lgCode').value]).then(function (r) { tokSet(r.token, r.exp); lgMsg(''); return boot('เข้าสู่ระบบแล้ว กำลังโหลดข้อมูล…'); }).catch(function (e) { lgMsg(e.error, true); }).then(function () { b.disabled = false; }); };
 $('#lgBack').onclick = function () { lgMsg(''); $('#lg1').classList.remove('hidden'); $('#lg2').classList.add('hidden'); };
 /* ---- เริ่มระบบ ---- */
-function boot() { return call('whoami').then(function (r) { ME = r; $('#login').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#meBtn').textContent = String(r.name || r.email || '?').trim().charAt(0).toUpperCase(); try { PROJ = localStorage.getItem('app_proj_' + r.email) || ''; } catch (e) { } return loadHome().then(sendDrafts); }).catch(function (e) { if (!(e && e.needLogin)) showLogin(e && e.error ? e.error : ''); }); }
+function boot(msg) { bootShow(msg); return call('whoami').then(function (r) { ME = r; $('#login').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#meBtn').textContent = String(r.name || r.email || '?').trim().charAt(0).toUpperCase(); try { PROJ = localStorage.getItem('app_proj_' + r.email) || ''; } catch (e) { } return loadHome().then(function () { bootHide(); sendDrafts(); }); }).catch(function (e) { if (!(e && e.needLogin)) showLogin(e && e.error ? e.error : ''); }); }
 /* ---- หน้าสรุป ---- */
 function loadHome() {
   return call('appHome', { project: PROJ }).then(function (r) {
     if (r.project && r.project !== PROJ) { PROJ = r.project; }
     HOME = r; try { if (PROJ) localStorage.setItem('app_proj_' + ME.email, PROJ); } catch (e) { }
     renderHome();
-  }).catch(function (e) { if (e && e.error && !e.needLogin) { if (/ไม่พบโครงการ|เฉพาะโครงการ/.test(e.error)) { PROJ = ''; return loadHome(); } toast(e.error, 5000); } });
+  }).catch(function (e) { if (e && e.error && !e.needLogin) { if (/ไม่พบโครงการ|เฉพาะโครงการ/.test(e.error)) { PROJ = ''; return loadHome(); } toast(e.error, 5000); if (!HOME) $('#ordList').innerHTML = '<div class="empty">โหลดข้อมูลไม่สำเร็จ · เลือกโครงการอีกครั้ง หรือปิดแล้วเปิดแอปใหม่</div>'; } });
 }
 function filterOf(o, f) { var p = f.split(':'); if (p[0] === 'all') return true; if (p[0] === 'today') return o.today && (!p[1] || o.k === p[1]); if (p[0] === 'open') return o.k !== 'done'; if (p[0] === 'mine') return o.mine || o.src === 'form' && o.canUpdate && o.k !== 'done'; return true; }
 function renderHome() {
@@ -96,18 +111,18 @@ function openDetail(o) {
 }
 function openAssign(o) {
   var m = (INFO && INFO.members) || [], me = ME.email;
-  call('formInfo', { project: PROJ }).then(function (r) { INFO = r; m = r.members; draw(); }).catch(draw);
+  wait_(call('formInfo', { project: PROJ }), 'กำลังโหลดรายชื่อ…').then(function (r) { INFO = r; m = r.members; draw(); }).catch(draw);
   function draw() {
     m = (INFO && INFO.members) || [];
     sheet('<h2>เปลี่ยนผู้อัปเดต</h2><p class="m" style="margin:0 0 10px;color:var(--muted)">' + esc(o.work) + '</p>' + m.map(function (x, i) { return '<button class="opt" role="radio" aria-checked="' + (x.email === o.assignee) + '" data-i="' + i + '">' + esc(x.name) + (x.email === INFO.me ? ' (ฉัน)' : '') + '</button>'; }).join('') + '<button class="btn alt" id="asgNo">ยกเลิก</button>');
     $('#asgNo').onclick = closeSheet;
-    $$('#overlay .opt').forEach(function (b) { b.onclick = function () { var x = m[+b.dataset.i]; call('formAssign', { project: PROJ, id: o.id, assignee: x.email }).then(function (r) { closeSheet(); toast(r.unchanged ? 'ผู้อัปเดตคนเดิม' : 'เปลี่ยนผู้อัปเดตเป็น ' + r.assigneeName + ' แล้ว'); loadHome(); }).catch(function (e) { toast(e.error || 'ไม่สำเร็จ', 5000); }); }; });
+    $$('#overlay .opt').forEach(function (b) { b.onclick = function () { var x = m[+b.dataset.i]; wait_(call('formAssign', { project: PROJ, id: o.id, assignee: x.email }), 'กำลังบันทึก…').then(function (r) { closeSheet(); toast(r.unchanged ? 'ผู้อัปเดตคนเดิม' : 'เปลี่ยนผู้อัปเดตเป็น ' + r.assigneeName + ' แล้ว'); loadHome(); }).catch(function (e) { toast(e.error || 'ไม่สำเร็จ', 5000); }); }; });
   }
 }
 $('#projBtn').onclick = function () {
   if (!HOME || !HOME.projects.length) return;
   sheet('<h2>เลือกโครงการ</h2>' + HOME.projects.map(function (p, i) { return '<button class="opt" role="radio" aria-checked="' + (p.code === HOME.project) + '" data-i="' + i + '"><span>' + esc(p.name) + '</span></button>'; }).join('') + '<p class="m" style="color:var(--muted);font-size:14px;margin:6px 0 0">เห็นเฉพาะโครงการที่ NILA กำหนดสิทธิ์ให้บัญชีนี้</p>');
-  $$('#overlay .opt').forEach(function (b) { b.onclick = function () { PROJ = HOME.projects[+b.dataset.i].code; FILTER = 'all'; INFO = null; closeSheet(); HOME = null; $('#mineList').innerHTML = ''; $('#ordList').innerHTML = ''; loadHome(); }; });
+  $$('#overlay .opt').forEach(function (b) { b.onclick = function () { PROJ = HOME.projects[+b.dataset.i].code; $('#projName').textContent = HOME.projects[+b.dataset.i].name; $('#ordN').textContent = ''; $('#mineSec').classList.add('hidden'); FILTER = 'all'; INFO = null; closeSheet(); HOME = null; $('#mineList').innerHTML = ''; $('#ordList').innerHTML = skel(3); $('#cDone').textContent = $('#cDoing').textContent = $('#cNone').textContent = '–'; $('#alerts').innerHTML = ''; wait_(loadHome(), 'กำลังโหลดโครงการ…'); }; });
 };
 $('#meBtn').onclick = function () {
   sheet('<h2>' + esc(ME.name || ME.email) + '</h2><dl class="kv"><dt>อีเมล</dt><dd>' + esc(ME.email) + '</dd><dt>บทบาท</dt><dd>' + esc(ME.role || '') + '</dd></dl><div class="notice" style="margin-bottom:8px">ติดตั้งลงหน้าจอ: iPhone กด "แชร์" › "เพิ่มลงหน้าจอโฮม" · Android กดเมนู ⋮ › "ติดตั้งแอป"</div><button class="btn" id="lo">'+I_OUT+'ออกจากระบบ</button><button class="btn alt" id="shClose">ปิด</button>');
@@ -159,7 +174,7 @@ function fillInfo() {
   $('#selfNote').classList.toggle('hidden', !r.selfConfirm); $('#fDate').max = $('#fDate2').max = r.today;
 }
 function openForm(order) {
-  call('formInfo', { project: PROJ }).then(function (r) {
+  wait_(call('formInfo', { project: PROJ }), order ? 'กำลังเปิดใบงาน…' : 'กำลังเปิดฟอร์ม…').then(function (r) {
     INFO = r; UPD = order || null; PHOTOS = []; renderPhotos(); fillInfo(); $('#dupBox').classList.add('hidden'); fMsg('');
     ['#fWork', '#fLayer', '#fPlant', '#fPlantTon', '#fFromKm', '#fFromM', '#fToKm', '#fToM', '#fArea', '#fThick', '#fQty', '#fNote'].forEach(function (s) { $(s).value = ''; });
     $('#fGroup').value = ''; setWorks(); TYPE = ''; SIDE = ''; segSet($('#typeSeg'), ''); segSet($('#sideSeg'), ''); setType(''); $('#fAssign').value = ''; asgSync(); $$('.fld.bad').forEach(function (e) { e.classList.remove('bad'); });
@@ -202,9 +217,9 @@ $('#fSend').onclick = function () {
   if (BUSY) return; var p = payload(), b = check(p); if (b) { fMsg(b, true); return; }
   $('#dupBox').classList.add('hidden');
   if (UPD) { doSend(p); return; }
-  BUSY = true; $('#fSend').disabled = true; fMsg('กำลังตรวจ…');
-  call('formCheck', p).then(function (c) { BUSY = false; $('#fSend').disabled = false; if (c.openMatches && c.openMatches.length) { fMsg(''); showDup(c, p); } else doSend(p); })
-    .catch(function (e) { BUSY = false; $('#fSend').disabled = false; if (isOffline(e)) doSend(p); else fMsg(e.error || 'ตรวจข้อมูลไม่สำเร็จ', true); });
+  BUSY = true; var sb = $('#fSend'), sbH = sb.innerHTML; sb.disabled = true; sb.innerHTML = '<svg class="ic spin" style="vertical-align:-6px;margin-right:8px" aria-hidden="true"><use href="#i-spin"/></svg>กำลังตรวจข้อมูล…'; fMsg('กำลังตรวจว่ามีใบงานซ้ำหรือไม่…');
+  call('formCheck', p).then(function (c) { BUSY = false; sb.disabled = false; sb.innerHTML = sbH; if (c.openMatches && c.openMatches.length) { fMsg(''); showDup(c, p); } else doSend(p); })
+    .catch(function (e) { BUSY = false; sb.disabled = false; sb.innerHTML = sbH; if (isOffline(e)) doSend(p); else fMsg(e.error || 'ตรวจข้อมูลไม่สำเร็จ', true); });
 };
 function showDup(c, p) {
   var box = $('#dupBox'); box.classList.remove('hidden');
