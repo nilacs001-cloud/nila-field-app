@@ -697,6 +697,35 @@ b,strong{font-weight:600}
 </div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
+<style>
+/* v67 · แผ่น Activity Timeline ลากตามนิ้ว · ปัดเปลี่ยนใบงาน · โฟกัสตอนเล่น */
+@media (max-width:820px){
+ .side.dragging{transition:none!important}
+ .sheet-handle{min-height:30px;padding-top:10px;touch-action:none;cursor:grab}
+ .side-head{touch-action:pan-x}
+}
+.card-nav{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.card-nav button{min-height:40px;padding:0 12px;border-radius:6px;font-size:14px;white-space:nowrap}
+.card-nav button:disabled{opacity:.4}
+.card-nav .cn-pos{flex:1;text-align:center;font-size:13px;color:var(--muted);line-height:1.35}
+.card-nav .cn-pos b{display:block;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.card.swiping{transition:none}
+.card{will-change:transform}
+.card.in-l{animation:cardInL .22s ease-out}.card.in-r{animation:cardInR .22s ease-out}
+@keyframes cardInL{from{transform:translateX(-36px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes cardInR{from{transform:translateX(36px);opacity:.3}to{transform:none;opacity:1}}
+.focus-chip{position:absolute;z-index:900;left:50%;transform:translateX(-50%);top:96px;background:#1F2937;color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500;box-shadow:0 4px 14px #0003;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+.focus-chip[hidden]{display:none}
+@media (max-width:820px){
+ .focus-chip{top:auto;bottom:calc(var(--peek) + 78px)}
+ .card-head{position:relative;flex-wrap:wrap;padding-right:58px!important}
+ .card-head > div:first-child{min-width:0;flex:1 1 150px}
+ .card-head-r{flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+ .card-head-r .card-close{position:absolute;top:12px;right:12px}
+}
+@media (prefers-reduced-motion:reduce){.card.in-l,.card.in-r{animation:none}}
+</style>
+<div class="focus-chip" id="focus-chip" role="status" aria-live="polite" hidden></div>
 <script id="report-data" type="application/json">__REPORT_DATA__</script>
 <script id="road-ctx" type="application/json">__ROAD_CTX__</script>
 <script>
@@ -980,7 +1009,8 @@ const activeRow = () => state.active ? groups[state.mode].find(r => r.key === st
 function highlightSpans() {
   const a = activeRow();
   if (a) return a.sides.map(side => ({side, from:a.start, to:a.end}));
-  return state.seg ? [state.seg] : [];
+  if (state.seg) return [state.seg];
+  return (state.focus || []).flatMap(r => r.sides.map(side => ({side, from:r.start, to:r.end})));
 }
 const pointsFor = rows => rows.map(row => ({row, loc:locationAt((row.start + row.end) / 2)})).filter(it => it.loc);
 function clusters(items, project) {
@@ -1079,19 +1109,31 @@ function openPin(set) {
 // ---------- การเลือก: แผนที่ ↔ Timeline ----------
 function selectSegment(seg, resetChip = true) {
   stopPlaying();
-  state.seg = {side:seg.side, from:seg.from, to:seg.to}; state.active = null;
+  state.seg = {side:seg.side, from:seg.from, to:seg.to}; state.active = null; state.focus = null;
   if (resetChip && state.chip === 'notes') state.chip = 'all';
   setSheet('half'); updateView(); $('side-body').scrollTop = 0;
 }
 function clearSegment() { state.seg = null; updateView(); }
 function selectRow(key, zoom = true) {
   stopPlaying();
-  state.active = key; state.sectionSide = null;
+  state.active = key; state.sectionSide = null; state.focus = null;
   const r = activeRow();
   if (zoom && r) zoomTo(Math.max(mapExtent[0], r.start - 150), Math.min(mapExtent[1], r.end + 150));
   setSheet('half'); updateView(); $('side-body').scrollTop = 0;
 }
 function closeCard() { state.active = null; updateView(); }
+/* v67 · เลื่อนไปใบงานข้างเคียงในรายการ (รายการเรียงใหม่→เก่า) · d = +1 เก่ากว่า, -1 ใหม่กว่า */
+function stepCard(d) {
+  const {history} = progress(), rows = timelineRows(history), i = rows.findIndex(x => x.key === state.active);
+  if (i < 0) return false;
+  const n = i + d;
+  if (n < 0 || n >= rows.length) { toast(d > 0 ? 'นี่คือใบงานที่เก่าที่สุดในรายการแล้ว' : 'นี่คือใบงานล่าสุดในรายการแล้ว'); return false; }
+  stopPlaying(); state.active = rows[n].key; state.sectionSide = null;
+  const r = activeRow(); if (r) zoomTo(Math.max(mapExtent[0], r.start - 150), Math.min(mapExtent[1], r.end + 150));
+  updateView(); $('side-body').scrollTop = 0;
+  const c = $('side-body').querySelector('.card'); if (c) c.classList.add(d > 0 ? 'in-l' : 'in-r');
+  return true;
+}
 function setSheet(s) { state.sheet = s; $('side').classList.toggle('half', s === 'half'); $('side').classList.toggle('full', s === 'full'); }
 // ---------- แถบสรุป ----------
 function renderSummary(latest, history) {
@@ -1185,6 +1227,15 @@ function renderCard(latest, history) {
   const x = control('', closeCard, 'card-close'); x.setAttribute('aria-label', 'ปิด กลับไปรายการ (Esc)'); x.title = 'กลับไปรายการ (Esc)'; x.append(build('span', 'ico ico-x'));
   hr.append(x); head.append(ht, hr);
   const cb = build('div', 'card-body');
+  { const rows = timelineRows(history), i = rows.findIndex(x => x.key === r.key);
+    if (rows.length > 1 && i >= 0) {
+      const nav = build('div', 'card-nav');
+      const older = control('‹ เก่ากว่า', () => stepCard(1), ''), newer = control('ใหม่กว่า ›', () => stepCard(-1), '');
+      older.disabled = i >= rows.length - 1; newer.disabled = i <= 0;
+      older.setAttribute('aria-label', 'ใบงานที่เก่ากว่า (ปัดขวา)'); newer.setAttribute('aria-label', 'ใบงานที่ใหม่กว่า (ปัดซ้าย)');
+      const pos = build('div', 'cn-pos'); pos.append(build('b', '', (i + 1) + ' / ' + rows.length), document.createTextNode(isMobile() ? 'ปัดเพื่อเปลี่ยนใบงาน' : 'ปุ่ม ← → เปลี่ยนใบงาน'));
+      nav.append(older, pos, newer); cb.append(nav);
+    } }
   cb.append(evidHero(r));
   const tl = build('div', 'tiles');
   const qtyTile = () => {
@@ -1383,13 +1434,40 @@ function changeSource(mode) {
   $('source').value = mode; sourceOptions(); zoomTo(...dataExtent()); updateView();
 }
 function setPlay(on) { $('play').replaceChildren(Object.assign(build('span', 'ico ' + (on ? 'ico-pause' : 'ico-play')), {ariaHidden:'true'}), document.createTextNode(on ? 'หยุด' : 'เล่น')); }
-function stopPlaying() { clearInterval(state.play); state.play = null; setPlay(false); }
+function stopPlaying() { clearTimeout(state.play); state.play = null; setPlay(false); const c = document.getElementById('focus-chip'); if (c && !c.hidden) { clearTimeout(focusChipTimer); focusChipTimer = setTimeout(() => { c.hidden = true; }, 1800); } }
 function shiftDay(s) { state.day = Math.max(state.start, Math.min(state.end, state.day + s)); updateView(); }
-function clickPlay() {   // ความเร็วเดิม วันละ 0.85 วินาที (ข้อ 11ค)
+/* v67 · โฟกัสใบงานของวันที่เลื่อนถึง: ไฮไลต์ช่วง STA + เลื่อนแผนที่ไปหา (ตอนเล่น / กรอ / ปุ่ม ‹ ›) */
+function dayRows() { return timelineRows(progress().history).filter(r => r.day === state.day); }
+let focusChipTimer = null;
+function focusDay(animate) {
+  const rows = dayRows(); state.focus = rows;
+  const chip = $('focus-chip');
+  if (!rows.length) { chip.hidden = true; return false; }
+  const lo = Math.max(mapExtent[0], Math.min(...rows.map(r => r.start)) - 150), hi = Math.min(mapExtent[1], Math.max(...rows.map(r => r.end)) + 150);
+  visibleExtent = [lo, hi];
+  if (map) {
+    const b = L.latLngBounds(fitLine(lo, hi)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (animate && !still) map.flyToBounds(b, {...mapPadding(), maxZoom:16.5, duration:.55}); else map.fitBounds(b, {...mapPadding(), maxZoom:16.5, animate:false});
+  }
+  drawMap();
+  const ids = [...new Set(rows.map(r => r.id))];
+  chip.textContent = dateBE(state.day) + ' · ' + rows.length + ' รายการ · ' + (ids.length > 2 ? 'Report ' + ids.slice(0, 2).join(', ') + ' +' + (ids.length - 2) : 'Report ' + ids.join(', '));
+  chip.hidden = false; clearTimeout(focusChipTimer); focusChipTimer = setTimeout(() => { if (!state.play) chip.hidden = true; }, 2600);
+  return true;
+}
+function playStep() {   // วันที่มีใบงานค้างให้ดู 1.4 วินาที · วันว่างเลื่อนเร็ว 0.25 วินาที
+  if (!state.play) return;
+  if (state.day >= state.end) { stopPlaying(); return; }
+  shiftDay(1); const has = focusDay(true);
+  if (state.day >= state.end) { stopPlaying(); return; }
+  state.play = setTimeout(playStep, has ? 1400 : 250);
+}
+function clickPlay() {
   if (state.play) { stopPlaying(); return; }
-  if (state.day === state.end) { state.day = state.start; updateView(); }
-  setPlay(true);
-  state.play = setInterval(() => { shiftDay(1); if (state.day === state.end) stopPlaying(); }, 850);
+  if (state.day === state.end) state.day = state.start;
+  state.active = null; state.seg = null; if (isMobile()) setSheet('peek'); updateView();
+  setPlay(true); const has = focusDay(true);
+  state.play = setTimeout(playStep, has ? 1400 : 250);
 }
 let toastTimer;
 function toast(m) { clearTimeout(toastTimer); $('toast').textContent = m; $('toast').hidden = false; toastTimer = setTimeout(() => $('toast').hidden = true, 2600); }
@@ -1398,12 +1476,14 @@ $('start-btn').onclick = e => { e.stopPropagation(); openCal('start'); };
 $('end-btn').onclick = e => { e.stopPropagation(); openCal('end'); };
 $('cal').addEventListener('click', e => e.stopPropagation());
 document.addEventListener('click', () => closeCal(false));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.cal) closeCal(); else if (e.key === 'Escape' && state.active && !document.querySelector('dialog[open]') && $('ortho-panel').hidden) closeCard(); });
+document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && state.active && !document.querySelector('dialog[open]') && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); stepCard(e.key === 'ArrowLeft' ? 1 : -1); return; }
+  if (e.key === 'Escape' && state.cal) closeCal(); else if (e.key === 'Escape' && state.active && !document.querySelector('dialog[open]') && $('ortho-panel').hidden) closeCard(); });
 document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => applyPreset(b.dataset.preset));
 document.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { state.chip = b.dataset.chip; state.active = null; updateView(); });
-$('day').addEventListener('input', () => { stopPlaying(); state.day = state.start + Number($('day').value); updateView(); });
-$('prev').onclick = () => { stopPlaying(); shiftDay(-1); };
-$('next').onclick = () => { stopPlaying(); shiftDay(1); };
+let scrubT = null;
+$('day').addEventListener('input', () => { stopPlaying(); state.day = state.start + Number($('day').value); state.focus = null; updateView(); clearTimeout(scrubT); scrubT = setTimeout(() => focusDay(true), 140); });
+$('prev').onclick = () => { stopPlaying(); shiftDay(-1); focusDay(true); };
+$('next').onclick = () => { stopPlaying(); shiftDay(1); focusDay(true); };
 $('play').onclick = clickPlay;
 $('source').onchange = () => changeSource($('source').value);
 for (const id of ['work-type','work-detail']) $(id).onchange = () => { state.active = null; updateView(); };
@@ -1416,14 +1496,62 @@ for (const id of ['street','satellite']) $(id).onclick = () => { if (state.base 
 $('fit').onclick = () => zoomTo(...dataExtent());
 $('open-filters').onclick = () => $('toolbar').classList.add('open');
 $('close-filters').onclick = () => $('toolbar').classList.remove('open');
-$('sheet-handle').onclick = () => setSheet(state.sheet === 'peek' ? 'half' : state.sheet === 'half' ? 'full' : 'peek');
-let sheetY = null;
-$('sheet-handle').addEventListener('touchstart', e => { sheetY = e.changedTouches[0].clientY; }, {passive:true});
-$('sheet-handle').addEventListener('touchend', e => {
-  if (sheetY === null) return; const dy = e.changedTouches[0].clientY - sheetY; sheetY = null;
-  if (Math.abs(dy) < 30) return; e.preventDefault();
-  const order = ['peek','half','full'], i = order.indexOf(state.sheet); setSheet(order[Math.max(0, Math.min(2, i + (dy < 0 ? 1 : -1)))]);
-});
+/* v67 · แผ่น Activity Timeline: ลากตามนิ้วจริง (ที่จับ / หัวแผ่น / เนื้อหาเมื่ออยู่บนสุด) แล้วดีดไปตำแหน่งใกล้สุดตามความเร็ว
+ *       · ปัดซ้าย/ขวาบนการ์ดใบงาน = ใบงานใหม่กว่า/เก่ากว่า */
+let sheetDragged = 0;
+$('sheet-handle').onclick = () => { if (Date.now() - sheetDragged < 350) return; setSheet(state.sheet === 'peek' ? 'half' : state.sheet === 'half' ? 'full' : 'peek'); };
+function sheetHeights() { const vh = window.innerHeight, peek = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--peek')) || 170; return {peek, half: vh * .52, full: vh * .86}; }
+(function sheetGestures() {
+  const side = $('side'), body = $('side-body');
+  let g = null;   // {x0,y0,t0,h0,mode:null|'sheet'|'card'|'scroll',src,lastY,lastT,v}
+  const start = (e, src) => {
+    if (!isMobile() || e.touches.length !== 1) { g = null; return; }
+    const t = e.touches[0]; g = {x0:t.clientX, y0:t.clientY, t0:Date.now(), h0:side.getBoundingClientRect().height, mode:null, src, lastY:t.clientY, lastT:Date.now(), v:0};
+  };
+  const move = e => {
+    if (!g) return; const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+    if (!g.mode) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      const vert = Math.abs(dy) > Math.abs(dx);
+      if (vert) {
+        const atTop = body.scrollTop <= 0;
+        if (g.src === 'grip' || (dy < 0 && state.sheet !== 'full') || (dy > 0 && atTop)) g.mode = 'sheet'; else g.mode = 'scroll';
+      } else g.mode = (state.active && body.querySelector('.card')) ? 'card' : 'scroll';
+      if (g.mode === 'sheet') side.classList.add('dragging');
+    }
+    const now = Date.now();
+    if (g.mode === 'sheet') {
+      e.preventDefault(); const H = sheetHeights();
+      side.style.height = Math.max(H.peek * .8, Math.min(window.innerHeight * .92, g.h0 - dy)) + 'px';
+      g.v = (t.clientY - g.lastY) / Math.max(1, now - g.lastT); g.lastY = t.clientY; g.lastT = now;
+    } else if (g.mode === 'card') {
+      e.preventDefault(); const c = body.querySelector('.card'); if (c) { c.classList.add('swiping'); c.style.transform = 'translateX(' + dx * .9 + 'px)'; c.style.opacity = String(1 - Math.min(.5, Math.abs(dx) / 600)); }
+    }
+  };
+  const end = e => {
+    if (!g) return; const mode = g.mode, t = e.changedTouches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0; const v = g.v; g = null;
+    if (mode === 'sheet') {
+      sheetDragged = Date.now(); const H = sheetHeights(), h = side.getBoundingClientRect().height;
+      const order = ['peek','half','full'], near = order.reduce((b, k) => Math.abs(H[k] - h) < Math.abs(H[b] - h) ? k : b, 'peek');
+      let target = near;
+      if (v < -.7) target = order.find(k => H[k] > h + 8) || 'full';          // ปัดขึ้นเร็ว → ขั้นถัดไปด้านบน
+      else if (v > .7) target = [...order].reverse().find(k => H[k] < h - 8) || 'peek';   // ปัดลงเร็ว → ขั้นถัดไปด้านล่าง
+      side.classList.remove('dragging'); void side.offsetHeight; side.style.height = ''; setSheet(target);
+      setTimeout(() => { if (map) map.invalidateSize(); }, 260);
+    } else if (mode === 'card') {
+      const c = body.querySelector('.card');
+      const moved = Math.abs(dx) > 70 && stepCard(dx > 0 ? 1 : -1);   // ปัดขวา = เก่ากว่า · ปัดซ้าย = ใหม่กว่า
+      if (!moved && c) { c.classList.remove('swiping'); c.style.transition = 'transform .18s ease, opacity .18s ease'; c.style.transform = ''; c.style.opacity = ''; setTimeout(() => { c.style.transition = ''; }, 200); }
+    }
+  };
+  const cancel = () => { if (g && g.mode === 'sheet') { side.classList.remove('dragging'); side.style.height = ''; setSheet(state.sheet); } g = null; };
+  $('sheet-handle').addEventListener('touchstart', e => start(e, 'grip'), {passive:true});
+  side.querySelector('.side-head').addEventListener('touchstart', e => { if (!e.target.closest('button,select,input,a')) start(e, 'grip'); else start(e, 'head'); }, {passive:true});
+  body.addEventListener('touchstart', e => start(e, 'body'), {passive:true});
+  side.addEventListener('touchmove', move, {passive:false});
+  side.addEventListener('touchend', end, {passive:true});
+  side.addEventListener('touchcancel', cancel, {passive:true});
+})();
 $('refresh').onclick = () => toParent({type:'refresh', code:CTX.project});
 $('story-close').onclick = () => $('story').close();
 $('story-prev').onclick = () => stepStory(-1);
