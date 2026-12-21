@@ -34,6 +34,9 @@ function wait_(p, msg) {
   function done() { WAIT_N = Math.max(0, WAIT_N - 1); if (!WAIT_N) { clearTimeout(WAIT_T); clearTimeout(WAIT_S); $('#busy').classList.add('hidden'); } }
   return p.then(function (r) { done(); return r; }, function (e) { done(); throw e; });
 }
+/* v65 · ลิงก์ลัดจาก Rich Menu ใน LINE: ?go=new เปิดฟอร์มสร้างใบงาน · ?go=mine กรอง "ของฉัน" (ทำครั้งเดียวต่อการเปิดแอป) */
+var GO_DONE = false;
+function goDeep_() { if (GO_DONE) return; GO_DONE = true; var g = (/[?&]go=(new|mine)\b/.exec(location.search + '&' + decodeURIComponent((/[?&]liff\.state=([^&]*)/.exec(location.search) || [])[1] || '')) || [])[1]; if (!g || !HOME || !HOME.projects.length) return; if (g === 'new') openForm(null); else { FILTER = 'mine'; renderOrders(); var c = document.getElementById('chips'); if (c) c.scrollIntoView({ block: 'start' }); } }
 function skel(n) { var h = ''; for (var i = 0; i < (n || 3); i++) h += '<div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>'; return h; }
 function tokGet() { try { var o = JSON.parse(localStorage.getItem('ocr_auth') || 'null'); if (o && o.token && o.exp > Date.now()) return o.token; } catch (e) { } return null; }
 function tokSet(t, exp) { TOKEN = t || null; try { if (t) localStorage.setItem('ocr_auth', JSON.stringify({ token: t, exp: exp })); else localStorage.removeItem('ocr_auth'); } catch (e) { } }
@@ -50,7 +53,7 @@ $('#lgCode').oninput = function () { this.value = this.value.replace(/\D/g, '').
 $('#lg2').onsubmit = function (ev) { ev.preventDefault(); var b = $('#lgVerify'); b.disabled = true; lgMsg('กำลังตรวจรหัส…'); run_('verifyOtp', [LG_EMAIL, $('#lgCode').value]).then(function (r) { tokSet(r.token, r.exp); lgMsg(''); return boot('เข้าสู่ระบบแล้ว กำลังโหลดข้อมูล…'); }).catch(function (e) { lgMsg(e.error, true); }).then(function () { b.disabled = false; }); };
 $('#lgBack').onclick = function () { lgMsg(''); $('#lg1').classList.remove('hidden'); $('#lg2').classList.add('hidden'); };
 /* ---- เริ่มระบบ ---- */
-function boot(msg) { bootShow(msg); return call('whoami').then(function (r) { ME = r; $('#login').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#meBtn').textContent = String(r.name || r.email || '?').trim().charAt(0).toUpperCase(); try { PROJ = localStorage.getItem('app_proj_' + r.email) || ''; } catch (e) { } return loadHome().then(function () { bootHide(); sendDrafts(); }); }).catch(function (e) { if (!(e && e.needLogin)) showLogin(e && e.error ? e.error : ''); }); }
+function boot(msg) { bootShow(msg); return call('whoami').then(function (r) { ME = r; $('#login').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#meBtn').textContent = String(r.name || r.email || '?').trim().charAt(0).toUpperCase(); try { PROJ = localStorage.getItem('app_proj_' + r.email) || ''; } catch (e) { } return loadHome().then(function () { bootHide(); sendDrafts(); goDeep_(); }); }).catch(function (e) { if (!(e && e.needLogin)) showLogin(e && e.error ? e.error : ''); }); }
 /* ---- หน้าสรุป ---- */
 function loadHome() {
   return call('appHome', { project: PROJ }).then(function (r) {
