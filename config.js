@@ -3,5 +3,6 @@
  * liffId : LIFF ID จาก LINE Developers (เว้นว่างได้ ถ้ายังไม่ได้ลงทะเบียน LIFF) */
 window.APP_CONFIG = {
  "apiUrl": "https://script.google.com/macros/s/AKfycbxuvGGlidLuKPO6nxW2zE9suuD4Pow5Z0-lAKu0dwlXimONoUlnPWBfOvI6kW649SVi/exec",
- "liffId": "2013326073-y7u8n0E3"
+ "liffId": "2013326073-y7u8n0E3",
+ "ver": "v66-1"
 };

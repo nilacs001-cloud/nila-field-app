@@ -36,7 +36,66 @@ function wait_(p, msg) {
 }
 /* v65 · ลิงก์ลัดจาก Rich Menu ใน LINE: ?go=new เปิดฟอร์มสร้างใบงาน · ?go=mine กรอง "ของฉัน" (ทำครั้งเดียวต่อการเปิดแอป) */
 var GO_DONE = false;
-function goDeep_() { if (GO_DONE) return; GO_DONE = true; var g = (/[?&]go=(new|mine)\b/.exec(location.search + '&' + decodeURIComponent((/[?&]liff\.state=([^&]*)/.exec(location.search) || [])[1] || '')) || [])[1]; if (!g || !HOME || !HOME.projects.length) return; if (g === 'new') openForm(null); else { FILTER = 'mine'; renderOrders(); var c = document.getElementById('chips'); if (c) c.scrollIntoView({ block: 'start' }); } }
+function goDeep_() { if (GO_DONE) return; GO_DONE = true; var g = (/[?&]go=(new|mine|road)\b/.exec(location.search + '&' + decodeURIComponent((/[?&]liff\.state=([^&]*)/.exec(location.search) || [])[1] || '')) || [])[1]; if (!g || !HOME || !HOME.projects.length) return; if (g === 'new') openForm(null); else if (g === 'road') openRoad(PROJ); else { FILTER = 'mine'; renderOrders(); var c = document.getElementById('chips'); if (c) c.scrollIntoView({ block: 'start' }); } }
+/* ---------- v66 · แผนที่ Road Project ในแอป (64ก ทุกบทบาท · 65ก รูปหลักฐานจาก PDF ตามสิทธิ์โครงการ) ----------
+   ใช้หน้า Road เดียวกับเว็บ (Road.html) ใน iframe · หน้าแอปทำหน้าที่ "หน้าหลัก" แทนเว็บ: ส่งข้อมูล โหลดรูป สลับโครงการ */
+var ROADA = null, ROADA_BUSY = false, RTPL = null, REV = {};
+function roadTplA() {
+  if (RTPL) return Promise.resolve(RTPL);
+  var el = document.getElementById('roadTpl');
+  if (el) { var raw = el.textContent.trim(); RTPL = /^[A-Za-z0-9+\/=\s]+$/.test(raw) ? new TextDecoder('utf-8').decode(Uint8Array.from(atob(raw.replace(/\s+/g, '')), function (c) { return c.charCodeAt(0); })) : raw; return Promise.resolve(RTPL); }
+  return fetch((APPCFG.roadUrl || 'road.html') + '?v=' + encodeURIComponent(APPCFG.ver || '')).then(function (r) { if (!r.ok) throw { error: 'โหลดหน้าแผนที่ไม่สำเร็จ (' + r.status + ')' }; return r.text(); }).then(function (t) { RTPL = t; return t; });
+}
+function rj(x) { return JSON.stringify(x).replace(/</g, '\\u003c'); }
+function rMsg(t, err) { var m = $('#rMsg'); if (!t) { m.classList.add('hidden'); return; } m.querySelector('span').textContent = t; m.classList.toggle('err', !!err); m.classList.remove('hidden'); }
+function openRoad(code) { $('#home').classList.add('hidden'); $('#road').classList.remove('hidden'); if (!ROADA || (code && ROADA.project !== code) || !$('#roadFrame').srcdoc) loadRoadA(code || PROJ); }
+function closeRoad() { $('#road').classList.add('hidden'); $('#home').classList.remove('hidden'); }
+function loadRoadA(code, quiet) {
+  if (ROADA_BUSY) return; ROADA_BUSY = true;
+  if (!quiet || !ROADA) rMsg('กำลังโหลดแผนที่…');
+  var t0 = setTimeout(function () { if (ROADA_BUSY) rMsg('กำลังโหลดแผนที่… สัญญาณช้า ระบบยังทำงานอยู่'); }, 7000);
+  Promise.all([roadTplA(), call('roadInfo', { project: code || '' })]).then(function (a) {
+    clearTimeout(t0); ROADA_BUSY = false; var tpl = a[0], r = a[1]; ROADA = r; REV = {};
+    var name = (r.projects.filter(function (p) { return p.code === r.project; })[0] || {}).name || r.project || '';
+    $('#rProj').textContent = name;
+    var html = tpl.replace('__REPORT_DATA__', function () { return rj(r.rows); })
+      .replace('__ROAD_CTX__', function () { return rj({ project: r.project, name: name, projects: r.projects, sets: r.sets, skipped: r.skipped, alignment: r.alignment || null, alignInfo: r.alignInfo || null }); });
+    var f = $('#roadFrame'); f.onload = function () { rMsg(''); }; f.srcdoc = html;
+    if (quiet) toast('โหลดข้อมูลล่าสุดแล้ว · ' + r.rows.length + ' รายการ');
+  }).catch(function (e) { clearTimeout(t0); ROADA_BUSY = false; rMsg('โหลดแผนที่ไม่สำเร็จ: ' + ((e && e.error) || e), true); });
+}
+function rPost(o) { var f = $('#roadFrame'); try { f.contentWindow.postMessage(o, '*'); } catch (e) { } }
+function rEvid(fileId) {
+  var send = function (o) { REV[fileId] = o; rPost(Object.assign({ rp: 1, type: 'evid', fileId: fileId }, o)); };
+  if (REV[fileId] && REV[fileId].state !== 'error') { send(REV[fileId]); if (REV[fileId].state !== 'loading') return; }
+  if (/^FORM:/.test(fileId)) {
+    var ids = fileId.slice(5).split(',').filter(Boolean), items = [], chain = Promise.resolve();
+    send({ state: 'loading', items: [], msg: 'กำลังโหลดรูปจากหน้างาน…' });
+    ids.forEach(function (id, i) { chain = chain.then(function () { return call('formPhotoGet', { id: id, kind: 'full' }); }).then(function (g) { if (g && g.url) { items.push({ url: g.url, page: 1, idx: i + 1, form: true }); send({ state: 'ok', items: items.slice(), form: true }); } }, function () { }); });
+    chain.then(function () { if (!items.length) send({ state: 'none', items: [], msg: 'ไม่มีรูปจากหน้างาน' }); });
+    return;
+  }
+  send({ state: 'loading', items: [], msg: 'กำลังโหลดรูปถ่าย…' });
+  call('evidInfo', { fileId: fileId }).then(function (r) {
+    if (r.status === 'none') return send({ state: 'none', items: [] });
+    if (r.status !== 'ok' || !r.items.length) return send({ state: 'none', items: [], msg: 'ยังไม่มีรูปถ่ายของรายงานนี้ในระบบ · ทีม NILA ดึงรูปจาก PDF ได้ที่หน้าเว็บ' });
+    var cur = r.items.map(function (it) { return { id: it.id, url: it.thumb || '', page: it.page, idx: it.idx, thumb: !!it.thumb }; });
+    var pub = function () { var v = cur.filter(function (x) { return x.url; }).map(function (x) { return { url: x.url, page: x.page, idx: x.idx, thumb: x.thumb }; }); if (v.length) send({ state: 'ok', items: v }); };
+    pub(); var chain = Promise.resolve();
+    cur.forEach(function (x, i) { chain = chain.then(function () { if (!cur.some(function (y) { return y.url; })) send({ state: 'loading', items: [], msg: 'กำลังโหลดรูปถ่าย ' + (i + 1) + '/' + cur.length + '…' }); return call('evidGet', { id: x.id }); }).then(function (g) { x.url = g.url; x.thumb = false; pub(); }, function () { }); });
+    return chain.then(function () { if (!cur.some(function (y) { return y.url; })) send({ state: 'error', items: [], msg: 'โหลดรูปไม่สำเร็จ' }); });
+  }).catch(function (e) { send({ state: 'error', items: [], msg: (e && e.error) || 'โหลดรูปไม่สำเร็จ' }); });
+}
+window.addEventListener('message', function (e) {
+  var d = e.data, f = $('#roadFrame'); if (!d || d.rp !== 1 || !f || e.source !== f.contentWindow) return;
+  if (d.type === 'project') loadRoadA(d.code);
+  if (d.type === 'refresh') loadRoadA(d.code, true);
+  if (d.type === 'evid' && d.fileId) rEvid(d.fileId);
+  if (d.type === 'photo' && d.id) call('formPhotoGet', { id: d.id, kind: d.kind === 'thumb' ? 'thumb' : 'full' }).then(function (g) { rPost({ rpPhoto: 1, id: d.id, kind: d.kind, url: g.url || '' }); }, function () { rPost({ rpPhoto: 1, id: d.id, kind: d.kind, url: '' }); });
+  // evidPrefetch: ไม่โหลดล่วงหน้าบนมือถือ (ประหยัดเน็ต) · โหลดเมื่อแตะดูเท่านั้น
+});
+$('#mapBtn').onclick = function () { openRoad(PROJ); };
+$('#rClose').onclick = closeRoad;
 function skel(n) { var h = ''; for (var i = 0; i < (n || 3); i++) h += '<div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>'; return h; }
 function tokGet() { try { var o = JSON.parse(localStorage.getItem('ocr_auth') || 'null'); if (o && o.token && o.exp > Date.now()) return o.token; } catch (e) { } return null; }
 function tokSet(t, exp) { TOKEN = t || null; try { if (t) localStorage.setItem('ocr_auth', JSON.stringify({ token: t, exp: exp })); else localStorage.removeItem('ocr_auth'); } catch (e) { } }

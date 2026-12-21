@@ -151,3 +151,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .skel i:first-child { width:62%; height:15px; } .skel i:nth-child(2) { width:86%; } .skel i:nth-child(3) { width:44%; }
 @keyframes sk { from { background-position:200% 0; } to { background-position:-200% 0; } }
 @media (prefers-reduced-motion:reduce) { .ld-spin { animation-duration:2.4s; } #pbar.on::before { animation:none; left:0; width:100%; opacity:.6; } .skel i { animation:none; } }
+
+/* v66 · ปุ่มแผนที่ + หน้าแผนที่ Road Project */
+.tbtns { display:flex; align-items:center; gap:8px; }
+.mapbtn { display:inline-flex; align-items:center; gap:6px; height:44px; padding:0 12px; border-radius:22px; border:1px solid #6B6B6B; background:transparent; color:#fff; font-weight:600; font-size:15px; }
+.mapbtn .ic { width:20px; height:20px; }
+#road { z-index:13; background:#fff; display:flex; flex-direction:column; overflow:hidden; }
+#road .rtop { flex:none; display:flex; align-items:center; gap:10px; padding:calc(6px + var(--safe-t)) 12px 6px; background:#3C3C3C; color:#fff; }
+#road .rback { width:44px; height:44px; border:0; background:transparent; color:#fff; display:inline-flex; align-items:center; justify-content:center; border-radius:22px; }
+#road .rttl { display:flex; flex-direction:column; min-width:0; } #road .rttl b { font-size:16px; } #road .rttl small { color:#CFCFCF; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#road .rbody { position:relative; flex:1; min-height:0; }
+#road iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#fff; }
+#road .rmsg { position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; gap:10px; padding:24px; text-align:center; background:#fff; color:var(--muted); font-size:15px; }
+#road .rmsg.err { color:var(--bad, #C62828); } #road .rmsg.err .ic { display:none; }

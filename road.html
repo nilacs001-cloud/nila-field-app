@@ -1,0 +1,1629 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Road Project</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script defer src="https://cdn.jsdelivr.net/npm/proj4@2.11.0/dist/proj4.js"></script>
+<style>
+:root{--bg:#f0f3ee;--ink:#152a24;--muted:#51675b;--primary:#0e5e57;--deep:#123d36;--line:#d8e2d8;--soft:#e3eee6;--amber:#7a4206;--warn:#fbefd9;--hl:#f5c542;--head:62px}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans Thai",Tahoma,sans-serif;display:flex;flex-direction:column;min-height:100dvh}
+button,input,select{font:inherit} button,select{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #197f74;outline-offset:2px}
+button{min-height:38px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:5px 12px;border-radius:6px;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{color:var(--primary);background:var(--soft);border-color:#bfd7c9}
+button.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+select{min-height:38px;border:1px solid var(--line);padding:4px 8px;border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+input[type=range]{width:100%;accent-color:var(--primary);margin:0}
+h1,h2,h3,p{margin:0} [hidden]{display:none!important}
+.subtle{color:var(--muted);font-size:13px}
+.sample{display:inline-block;background:var(--warn);color:var(--amber);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600}
+.pill{border-radius:4px;padding:2px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+.done{background:var(--primary);color:#fff}.doing{background:var(--warn);color:var(--amber);border-color:#b57936!important}
+.planned{background:#d9e4ff;color:#2e4480}.other{background:#eadcf3;color:#614273}
+.partial,.partialSpan{background:#49927c;color:#fff}
+.empty{background:repeating-linear-gradient(135deg,#f8faf6 0 4px,#e8ede7 4px 6px);color:var(--muted)}
+.pending{background:#fff4e0;color:var(--amber);border:1px dashed #d9a35c}
+.swatch{width:12px;height:12px;border-radius:3px;border:1px solid #50605640;display:inline-block}
+/* ---------- header + toolbar ---------- */
+header{height:var(--head);background:var(--deep);color:#fff;flex:none}
+.mast{height:100%;padding:0 20px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;white-space:nowrap}
+.brand-mark{display:grid;place-items:center;background:#dcece0;color:var(--deep);width:30px;height:30px;border-radius:6px}
+.project-chip{display:flex;align-items:center;gap:8px;background:#ffffff14;border:1px solid #ffffff2e;border-radius:6px;padding:5px 12px;font-weight:600;color:#fff;min-height:38px}
+.project-chip small{color:#bcd6cb;font-weight:500}
+.mast .spacer{flex:1}
+.mast .ghost{background:transparent;color:#fff;border-color:#ffffff40}
+.toolbar{flex:none;background:#fff;border-bottom:1px solid var(--line);padding:8px 20px;display:flex;align-items:end;gap:8px 14px;flex-wrap:wrap}
+.field{display:grid;gap:3px;color:var(--muted);font-size:12px;font-weight:600}
+.dates{display:flex;gap:8px}.date-field{position:relative}
+.date-btn{min-width:124px;text-align:left;font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.date-btn::after{content:'';width:12px;height:12px;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%209l6%206%206-6%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%209l6%206%206-6%27/%3E%3C/svg%3E") center/contain no-repeat}
+.presets{display:flex;gap:5px}
+.toolbar .close-filters{display:none}
+.cal{position:absolute;top:calc(100% + 6px);left:0;z-index:1200;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 28px #1b2b2433;padding:10px;width:290px;color:var(--ink);font-size:14px;font-weight:500}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:600}
+.cal-head button{min-height:32px;width:36px;padding:0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal-grid .wd{font-size:12px;color:var(--muted);padding:3px 0}
+.cal-grid button{min-height:34px;padding:0;border:0;border-radius:6px;font-weight:500;position:relative;font-variant-numeric:tabular-nums;background:transparent}
+.cal-grid button.inrange{background:var(--soft)}
+.cal-grid button.has::after{content:'';position:absolute;bottom:4px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--primary)}
+.cal-grid button.sel{background:var(--primary);color:#fff}.cal-grid button.sel::after{background:#fff}
+.cal-grid button:disabled{opacity:.28}
+.cal-note{font-size:12px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:6px}
+.cal-note i{width:5px;height:5px;border-radius:50%;background:var(--primary);display:inline-block}
+/* ---------- main layout ---------- */
+.app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 410px;height:calc(100dvh - var(--head) - var(--tb,60px))}
+.map-col{display:flex;flex-direction:column;min-width:0;min-height:0}
+.map-wrap{position:relative;flex:1;min-height:320px;background:#e3ebe3;isolation:isolate}
+#map,.fallback-map{position:absolute;inset:0}
+.fallback-map{overflow:hidden;background:#e6eee2}.fallback-map.satellite{background:#394846}
+.fallback-map canvas{width:100%;height:100%;display:block}
+.fallback-map button{position:absolute;transform:translate(-50%,-50%);z-index:2}
+.map-feature{min-height:22px;min-width:22px;width:22px;height:22px;border-radius:50%;padding:0;background:transparent;border:0}
+.map-banner{position:absolute;z-index:500;top:10px;left:50%;transform:translateX(-50%);background:var(--warn);color:var(--amber);border:1px solid #efd3a3;border-radius:6px;padding:4px 12px;font-size:12px;font-weight:600;box-shadow:0 2px 8px #3a2a0a1f;white-space:nowrap;pointer-events:none;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.map-tools{position:absolute;z-index:500;top:52px;right:10px;display:grid;gap:6px;justify-items:end}
+.tool-group{display:flex;gap:4px;background:#ffffffeb;border:1px solid var(--line);border-radius:6px;padding:4px;box-shadow:0 2px 8px #1b2b241a}
+.tool-group button{min-height:32px;padding:3px 9px;font-size:13px;border-color:transparent}
+.tool-group select{min-height:32px;font-size:13px;border-color:transparent;background:transparent}
+.map-left{position:absolute;z-index:500;top:52px;left:10px;display:flex;gap:6px}
+.open-filters{display:none}
+.legend{display:flex;gap:4px 10px;flex-wrap:wrap;background:#ffffffeb;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--muted);box-shadow:0 2px 8px #1b2b241a;max-width:330px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.playbar{position:absolute;z-index:500;left:10px;bottom:10px;width:min(560px,calc(100% - 20px));display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;background:#fffffff2;border:1px solid var(--line);border-radius:6px;padding:7px 12px;box-shadow:0 4px 14px #1b2b2426}
+.playbar .buttons{display:flex;gap:4px}.playbar button{min-height:34px;padding:2px 10px}
+.range-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.asof{display:grid;text-align:right}.asof small{font-size:12px;color:var(--muted)}
+.asof time{font-weight:600;font-variant-numeric:tabular-nums}
+.map-pin{display:block;padding:0;border:2px solid #fff;border-radius:50%;outline:2px solid var(--primary);box-shadow:0 2px 6px #162a2380;background:#fff;overflow:hidden;width:38px;height:38px;min-height:0}
+.map-pin img{width:100%;height:100%;object-fit:cover;display:block}
+.map-pin.active,.bubble.active{outline:3px solid var(--hl)}
+.bubble{border-radius:50%;width:40px;height:40px;min-height:0;display:grid;place-items:center;padding:0;color:#fff;border:3px solid #fff;background:var(--primary);box-shadow:0 2px 7px #162a2380;font-weight:600}
+.map-comment{display:flex;align-items:center;justify-content:center;min-height:0;height:24px;padding:0 5px;border:2px solid #fff;border-radius:6px;background:#fff0d5;color:#713a07;box-shadow:0 2px 5px #29331d50;font-size:12px;font-weight:600;white-space:nowrap;line-height:1}
+.sta-label{background:#fff;border:1px solid #2b3e38;border-radius:4px;padding:0 4px;font:600 12px/16px "IBM Plex Sans Thai",sans-serif;color:#18302a;white-space:nowrap;box-shadow:0 1px 3px #0003;transform:translate(calc(-100% - 14px),-50%);display:inline-block;position:relative}
+.sta-label::after{content:"";position:absolute;right:-14px;top:50%;width:13px;border-top:1px solid #2b3e38}
+.leaflet-container{font-family:inherit}
+/* summary strip */
+.summary{flex:none;background:var(--deep);color:#fff;display:flex;align-items:center;gap:6px 28px;padding:10px 20px;overflow-x:auto}
+.kpi{display:grid;min-width:max-content}
+.kpi b{font-size:20px;line-height:1.4;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:#bcd6cb}
+.kpi.warn b{color:#ffd99a}
+.summary .scope{margin-left:auto;font-size:12px;color:#bcd6cb;text-align:right;min-width:max-content}
+/* sidebar / sheet */
+.side{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.sheet-handle{display:none}
+.side-head{padding:14px 16px 8px;border-bottom:1px solid var(--line)}
+.side-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.side-title h2{font-size:20px;letter-spacing:-.01em}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{min-height:32px;border-radius:4px;padding:2px 12px;font-size:13px}
+.seg-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;background:#fff8e6;border:1px solid #f0d08a;border-radius:6px;padding:5px 6px 5px 10px;font-size:13px;font-weight:600;color:#5d3a06}
+.seg-filter button{min-height:28px;padding:0 8px;font-size:12px}
+.side-body{flex:1;overflow:auto;padding:10px 12px 16px;overscroll-behavior:contain}
+.tl-day{font-size:12px;font-weight:600;color:var(--muted);margin:10px 4px 6px}
+.tl-item{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:start;width:100%;text-align:left;padding:10px;border-radius:6px;background:#f7faf6;border:1px solid var(--line);margin-bottom:7px;font-weight:400}
+.tl-item:hover{background:#eef5ef}
+.tl-item.active{border-color:var(--hl);box-shadow:0 0 0 2px var(--hl);background:#fffbef}
+.tl-when{font-size:12px;color:var(--muted);line-height:1.3}
+.tl-when b{display:block;color:var(--ink);font-size:13px}
+.tl-main{display:grid;gap:3px;min-width:0}
+.tl-main strong{font-variant-numeric:tabular-nums}
+.tl-main .work{font-size:13px}
+.tl-main .meta{font-size:12px;color:var(--muted)}
+.tl-note{font-size:12px;color:#713a07;background:#fff3dd;border-radius:6px;padding:2px 6px;justify-self:start}
+.tl-thumb{width:46px;height:46px;border-radius:6px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.tl-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tl-thumb small{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:12px;text-align:center}
+.empty-state{padding:24px 8px;text-align:center;color:var(--muted)}
+/* detail card */
+.back{min-height:32px;padding:2px 10px;font-size:13px;margin-bottom:8px}
+.card{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.card-head{background:var(--deep);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:start;gap:8px}
+.card-head h3{font-size:16px;font-variant-numeric:tabular-nums}
+.card-head p{color:#cfe2d9;font-size:13px}
+.card-body{padding:12px 14px;display:grid;gap:10px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px}
+.facts dt{color:var(--muted)}.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.qty-note{font-size:12px;color:var(--muted);font-weight:400;display:block}
+.note-box{background:#fffaf1;border:1px solid #e8d5b1;border-left:3px solid #af7332;border-radius:6px;padding:8px 10px;font-size:13px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions button{min-height:42px}
+.rounds{display:grid;gap:5px}
+.round{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;font-weight:500;font-size:13px;padding:6px 10px;min-height:36px}
+.round[aria-current=true]{border-color:var(--hl);background:#fffbef}
+/* dialogs */
+dialog{border:0;padding:0;color:var(--ink);max-width:calc(100vw - 24px);border-radius:6px}
+dialog::backdrop{background:#101818b8}
+.section-dialog{width:520px}
+.section-dialog .dlg-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.section-dialog .dlg-body{padding:12px;max-height:80dvh;overflow:auto}
+.section-card{border:1px solid #cfded3;border-radius:6px;overflow:hidden;background:#fff}
+.section-head{padding:10px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#153f36;color:#fff}
+.section-head h3{font-size:16px}.section-muted{color:#d7e8dc;font-size:12px}
+.side-choice{display:flex;gap:4px}
+.side-choice button{min-height:32px;padding:3px 9px;border-color:#527368;background:#204c42;color:#fff}
+.side-choice button[aria-pressed=true]{background:#e6f1e8;color:#144337}
+.section-visual{display:block;width:100%;height:auto}
+.section-legend{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 12px;background:#f4f3eb;color:#545e51;font-size:12px}
+.section-legend span{display:inline-flex;align-items:center;gap:5px}
+.section-notice{padding:8px 11px;background:#fbefd9;color:#7a4206;font-size:12px;display:grid;gap:6px;justify-items:start}
+.section-notice button{min-height:32px;font-size:12px}
+.section-layers{display:grid;padding:8px 10px;gap:5px}
+.section-layer{display:grid;grid-template-columns:22px minmax(65px,1fr) auto;align-items:center;gap:3px 7px;padding:4px 6px;font-size:12px}
+.layer-state{color:#51675b;text-align:right;font-size:12px}
+.layer-number{color:#fff;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:600 12px sans-serif}
+.layer-meter{height:4px;display:flex;gap:1px;grid-column:2/-1;overflow:hidden;border-radius:4px}.layer-meter i{flex-basis:0}
+.cluster-dialog{width:380px;padding:16px}.cluster-dialog h2{margin-bottom:10px}
+.cluster-dialog .list{max-height:55vh;overflow:auto;margin:10px 0;display:grid;gap:6px}
+.story{width:min(560px,100vw);max-width:100vw;height:min(820px,100dvh);max-height:100dvh;background:#131d1a;color:#fff}
+.story-frame{height:100%;position:relative;overflow:hidden;touch-action:pan-y;display:grid;place-items:center}
+.story-image{width:100%;height:100%;object-fit:contain;position:absolute;padding:62px 10px 175px}
+.story-header,.story-caption{position:absolute;left:0;right:0;padding:12px 16px;z-index:2;pointer-events:none}
+.story-header{top:0;background:linear-gradient(#0c1514,#0c151400)}
+.story-header .row{display:flex;justify-content:space-between;align-items:center;margin-top:9px;gap:8px}
+.story-caption{bottom:0;background:linear-gradient(transparent,#0c1514 26%);padding-top:28px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.story-caption .meta{color:#d3e4dc;font-size:13px}.story-caption p{font-size:13px;margin-top:4px}
+.story-header button{pointer-events:auto;min-height:36px}
+.story-wait{position:absolute;inset:62px 10px 175px;display:grid;place-content:center;justify-items:center;gap:12px;color:#d3e4dc;font-size:14px;text-align:center;padding:0 24px}
+.story-wait[hidden]{display:none}.story-wait .spin{width:28px;height:28px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sample.real{background:#E6F2EA;color:#0B5A33}
+.progress{display:flex;gap:4px}.progress i{flex:1;background:#ffffff50;height:3px;border-radius:3px}.progress i.on{background:#fff}
+.story-nav{position:absolute;inset:14% 0 24%;display:flex;z-index:1}
+.story-nav button{width:50%;background:transparent;color:transparent;border:0}.story-nav button:focus-visible{color:#fff}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:#191f1d;color:#fff;z-index:3000;max-width:90vw;text-align:center}
+/* ---------- mobile ---------- */
+@media(max-width:820px){
+ :root{--head:52px}
+ .mast{padding:0 12px;gap:8px}.brand span.name{display:none}
+ .project-chip{flex:1;min-width:0;padding:4px 10px}.project-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.project-chip small{display:none}
+ .mast .ghost{padding:4px 8px}
+ .toolbar{display:none;position:fixed;z-index:1500;left:0;right:0;top:var(--head);box-shadow:0 10px 24px #1b2b2440;padding:12px;border-radius:0 0 14px 14px}
+ .toolbar.open{display:flex}
+ .toolbar .close-filters{display:block;margin-left:auto}
+ .toolbar .dates{flex-basis:100%}.date-field{flex:1}.date-btn{width:100%;min-width:0}
+ .toolbar .field{flex:1 1 45%}.toolbar .presets-field{flex-basis:100%}.presets button{white-space:nowrap;flex:1}
+ .cal{position:fixed;left:12px;right:12px;top:calc(var(--head) + 10px);width:auto}
+ .app{display:block;height:auto;flex:1;position:relative}
+ .map-col{position:fixed;left:0;right:0;top:var(--head);bottom:0}
+ .summary{display:none}
+ .open-filters{display:inline-flex}
+ .map-banner{top:8px;font-size:12px}
+ .map-left{top:44px}
+ .map-tools{top:44px}
+ .tool-group button,.tool-group select{font-size:12px;padding:2px 7px}
+ .legend{display:none}
+ .playbar{top:auto;bottom:calc(var(--peek) + 10px);left:8px;right:8px;width:auto;padding:6px 10px;gap:8px}
+ .playbar .asof small{display:none}
+ .side{position:fixed;z-index:1000;left:0;right:0;bottom:0;height:var(--peek);border:0;border-radius:18px 18px 0 0;box-shadow:0 -6px 22px #1b2b2433;transition:height .22s ease}
+ .side.half{height:52dvh}.side.full{height:86dvh}
+ .sheet-handle{display:block;width:100%;min-height:22px;border:0;background:transparent;padding:6px 0 0;border-radius:18px 18px 0 0}
+ .sheet-handle::before{content:'';display:block;width:42px;height:5px;border-radius:4px;background:#c7d3cb;margin:0 auto}
+ .side-head{padding:4px 14px 8px}
+ .side-title h2{font-size:16px}
+ .mobile-kpis{display:flex!important}
+ .story{margin:0;border-radius:0;width:100vw;height:100dvh}
+ .section-dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0}
+}
+:root{--peek:170px}
+.mobile-kpis{display:none;gap:6px;margin-top:8px;overflow-x:auto}
+.mobile-kpis span{background:#f0f5f1;border-radius:6px;padding:3px 8px;font-size:12px;white-space:nowrap;color:var(--muted)}
+.mobile-kpis b{color:var(--ink)}
+.mobile-kpis.off{display:none!important}
+
+/* ===== รุ่น 4: จัดตัวหนังสือแบบ Pavewise ===== */
+.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#7b8d85;line-height:1.4}
+.num{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:-.01em}
+.project-chip{font-size:16px;padding:6px 16px;border-radius:6px}
+.project-chip small{font-size:13px}
+.toolbar .field{font-size:12px;letter-spacing:.04em}
+/* summary strip */
+.summary{gap:0;padding:12px 8px}
+.kpi{padding:0 22px;border-left:1px solid #ffffff1f}
+.kpi:first-child{border-left:0}
+.kpi b{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.kpi span{font-size:13px;margin-top:2px}
+.summary .scope{padding-right:12px;line-height:1.5}
+/* side head */
+.side-head{padding:18px 18px 12px}
+.side-title{align-items:flex-start}
+.side-title h2{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.4}
+#tl-count{display:block;font-size:13px;margin-top:2px}
+.score{border:1px solid var(--line);border-radius:6px;padding:8px 12px;display:grid;justify-items:end;background:#f7faf6;min-width:118px}
+.score b{font-size:20px;line-height:1.4}
+.score b small{font-size:12px;color:var(--muted);font-weight:600}
+.chips{margin-top:14px}
+.chips button{min-height:36px;padding:2px 15px;font-size:14px;font-weight:600;background:#fff}
+.chips button[aria-pressed=true]{border-color:#d9a43a;background:#fff8e6;color:#5d3a06;box-shadow:inset 0 0 0 1px #d9a43a}
+/* timeline card */
+.tl-day{font-size:12px;letter-spacing:.08em;margin:14px 4px 7px}
+.tl-item{position:relative;grid-template-columns:58px minmax(0,1fr) 52px;gap:10px 12px;padding:14px 12px 12px;border-radius:6px;background:#fff;box-shadow:0 1px 2px #1b2b240d}
+.tl-item.flag-doing{padding-top:24px}
+.tl-flag{position:absolute;top:0;left:0;background:#c7731f;color:#fff;font-size:12px;font-weight:600;padding:2px 9px 2px 8px;border-radius:13px 0 10px 0;display:flex;align-items:center;gap:5px}
+.tl-flag::before{content:'!';display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#c7731f;font-size:12px}
+.tl-when{padding-top:2px}
+.tl-when b{font-size:14px;font-weight:600;color:var(--ink);line-height:1.4}
+.tl-when span{font-size:12px}
+.tl-tiles{display:grid;grid-template-columns:1fr 1.25fr;gap:6px}
+.tile{background:#f3f6f2;border-radius:6px;padding:7px 9px;min-width:0}
+.tile b{display:block;font-size:16px;line-height:1.4;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile em{display:block;font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.st-done b{color:var(--primary)}.tile.st-doing b{color:#b4640f}
+.tl-ev{display:grid;justify-items:center;gap:3px;align-self:center}
+.tl-ev .tl-thumb{width:44px;height:44px}
+.tl-ev small{font-size:12px;color:var(--muted)}
+.tl-foot{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;font-size:13px}
+.tl-foot .work{font-weight:600;color:var(--ink)}
+.dot{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+.dot::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.dot.done{background:none;color:var(--primary)}.dot.doing{background:none;color:#b4640f}.dot.other{background:none;color:#775495}
+.tl-foot .tl-note{flex-basis:100%;justify-self:start}
+.tl-foot .tl-note{display:inline-block;max-width:max-content}
+/* detail card */
+.card-head{padding:16px 16px 14px;align-items:center}
+.card-head .lbl{color:#9cc3b5}
+.card-head h3{font-size:20px;line-height:1.4;letter-spacing:-.02em}
+.card-head h3 small{font-size:14px;font-weight:600;color:#cfe2d9;margin-left:6px}
+.card-head p{font-size:14px;margin-top:3px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tiles .tile{padding:9px 11px}
+.tiles .tile b{font-size:16px;white-space:normal}
+.tiles .tile em{white-space:normal}
+.facts{font-size:13px;gap:7px 14px}
+.facts dt{font-size:12px;letter-spacing:.04em;padding-top:1px}
+.rounds b{font-size:12px;letter-spacing:.08em;color:#7b8d85;text-transform:uppercase}
+/* playbar */
+.asof time{font-size:16px}
+.asof small{letter-spacing:.06em}
+.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;font-size:14px;padding:2px 13px;white-space:nowrap}
+.playbar button{white-space:nowrap}
+@media(max-width:820px){
+ .mast .sample{display:none}
+ .playbar .range-label{display:none}
+ .project-chip{font-size:14px}
+ .side-head{padding:4px 14px 10px}
+ .side-title h2{font-size:20px}
+ .score{min-width:0;padding:5px 9px}.score b{font-size:16px}
+ .tl-item{grid-template-columns:50px minmax(0,1fr) 46px;gap:8px 9px;padding:13px 10px 10px}
+ .tile b{font-size:14px}
+ .card-head h3{font-size:20px}
+}
+
+/* ===== รุ่น 5: ซูมเฉพาะแผนที่ + ภาพจาก QGIS ===== */
+html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
+body{touch-action:manipulation}
+.map-left{flex-direction:column;align-items:flex-start}
+.map-left .row{display:flex;gap:6px;align-items:center}
+.ortho{position:relative}
+.ortho-chip{display:flex;align-items:center;gap:7px;background:#16302bf0;color:#fff;border-color:#16302b;border-radius:6px;min-height:36px;padding:3px 12px;font-size:14px;box-shadow:0 2px 8px #0003}
+.ortho-chip[aria-expanded=true]{background:#0e5e57}
+.ortho-chip .cal-ico{font-size:14px}
+.ortho-chip .lbl2{font-size:12px;letter-spacing:.08em;color:#a9cfc2;text-transform:uppercase}
+.ortho-panel{position:absolute;top:calc(100% + 6px);left:0;width:330px;z-index:900;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 30px #1b2b2440;padding:12px;display:grid;gap:10px;max-height:min(70vh,560px);overflow:auto}
+.op-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.op-head b{font-size:14px}
+.ortho-item{display:grid;grid-template-columns:20px 1fr auto;gap:2px 8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:6px;text-align:left;font-weight:500;width:100%;min-height:0;background:#fff}
+.ortho-item[aria-checked=true]{border-color:#d9a43a;background:#fff8e6;box-shadow:inset 0 0 0 1px #d9a43a}
+.ortho-item .radio{width:16px;height:16px;border-radius:50%;border:2px solid #9db3a9}
+.ortho-item[aria-checked=true] .radio{border:5px solid var(--primary)}
+.ortho-item .t{font-weight:600;font-variant-numeric:tabular-nums}
+.ortho-item small{grid-column:2/-1;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ortho-item .del{min-height:26px;padding:0 7px;font-size:12px;border-color:transparent;color:#8a3b18;background:transparent}
+.ortho-list{display:grid;gap:6px}
+.op-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13px;color:var(--muted);font-weight:600}
+.ortho-add{border:1px dashed #b9cbbf;border-radius:6px;padding:8px 10px;background:#f8fbf7}
+.ortho-add summary{cursor:pointer;font-weight:600;color:var(--primary);list-style:none}
+.ortho-add summary::-webkit-details-marker{display:none}
+.ortho-add[open] summary{margin-bottom:8px}
+.ortho-add .fld{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.ortho-add input[type=text],.ortho-add select{min-height:36px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit;font-size:14px;color:var(--ink);background:#fff}
+.ortho-add input[type=file]{font-size:12px;max-width:100%}
+.hint{font-size:12px;color:var(--muted);line-height:1.45}
+.op-status{font-size:13px;font-weight:600}
+.op-status.err{color:#a3361a}.op-status.ok{color:var(--primary)}.op-status.warn{color:var(--amber)}
+.leaflet-pane.leaflet-ortho-pane img{image-rendering:auto}
+.map-left{z-index:520}
+.ortho-panel{overflow-x:hidden}
+.ortho-panel>*,.ortho-add>*{min-width:0}
+.ortho-add select,.ortho-add input[type=text]{width:100%;max-width:100%}
+.ortho-item .t{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:820px){
+ .ortho-panel{position:fixed;left:8px;right:8px;top:calc(var(--head) + 90px);width:auto;max-height:calc(100dvh - var(--head) - 120px);z-index:1600}
+ .ortho-chip{font-size:13px;padding:3px 10px}
+ .ortho-chip .lbl2{display:none}
+}
+
+/* ===== รุ่น 6: Master Data › ภาพแผนที่ ===== */
+.md{position:fixed;inset:var(--head) 0 0 0;z-index:2500;background:var(--bg);overflow:auto}
+.md-wrap{max-width:1400px;margin:auto;padding:18px 20px 40px;display:grid;gap:14px}
+.md-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.md-head h2{font-size:20px;letter-spacing:-.02em}
+.md-head .role{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;background:#e3eee6;color:var(--primary);border-radius:6px;padding:2px 8px;vertical-align:middle}
+.md-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
+.md-card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:14px;min-width:0}
+.md-step{display:grid;gap:8px}
+.md-step>.sh{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.md-step>.sh i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px}
+.md-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.md-row .fld{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--muted);flex:1;min-width:160px}
+.md-row input[type=text],.md-row select,.md-url{min-height:38px;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font:inherit;font-size:14px;color:var(--ink);background:#fff;width:100%}
+.drop{border:2px dashed #b9cbbf;border-radius:6px;background:#f8fbf7;padding:14px;display:grid;gap:8px;justify-items:start}
+.drop.over{border-color:var(--primary);background:#eef6f0}
+.checks{display:grid;gap:5px;font-size:13px}
+.chk{display:flex;gap:8px;align-items:flex-start}
+.chk b{width:20px;flex:none;text-align:center}
+.chk.ok b{color:var(--primary)}.chk.warn b{color:#b4640f}.chk.err b{color:#a3361a}.chk.info b{color:#677fbd}
+.md-table{width:100%;border-collapse:collapse;font-size:13px}
+.md-table th{text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7b8d85;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.md-table td{padding:7px 8px;border-bottom:1px solid #edf1ec;font-variant-numeric:tabular-nums;vertical-align:top}
+.md-table td.n{text-align:right}
+.md-scroll{overflow-x:auto}
+#md-map{height:520px;border-radius:6px;overflow:hidden;background:#dfe8de}
+.md-mapcard{position:sticky;top:12px}
+.fp-label{background:#123d36;color:#fff;border-radius:6px;padding:1px 7px;font:600 12px/18px "IBM Plex Sans Thai",sans-serif;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+.md-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600}
+.badge.ok{background:#e3eee6;color:var(--primary)}.badge.wait{background:#fff4e0;color:var(--amber)}.badge.bad{background:#fbe4dc;color:#a3361a}
+@media(max-width:820px){
+ .md-grid{grid-template-columns:1fr}
+ .md-wrap{padding:12px 10px 40px}
+ .md-head h2{font-size:20px}
+ #md-map{height:320px}
+ .md-mapcard{position:static}
+ .mast #open-md{padding:4px 8px;font-size:12px}
+}
+.proj-pick{display:flex;align-items:center;min-width:0}
+.proj-pick select{font:inherit;font-weight:600;color:#fff;background:#ffffff1a;border:1px solid #ffffff40;border-radius:6px;padding:4px 28px 4px 10px;max-width:46vw;min-width:0;appearance:none;-webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.proj-pick select option{color:#1d2b27}
+@media (max-width:820px){.proj-pick{flex:1;min-width:0}.proj-pick select{max-width:none;width:100%;font-size:14px}.mast .spacer{display:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.rp-empty{position:fixed;inset:var(--head) 0 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--bg);text-align:center;padding:24px;z-index:3000}
+.rp-empty b{font-size:16px}
+
+/* ===== v47 · NILA CI (เดียวกับระบบ OCR) ===== */
+:root{--bg:#F5F5F5;--ink:#2E2E2E;--muted:#5C6670;--primary:#0062D9;--deep:#1E2A3A;--line:#E0E0E0;--soft:#EAF2FD;--ok:#008043;--amber:#8A4B00;--warn:#FFF3E0;--hl:#FFA726}
+button{border-radius:4px;font-weight:500;min-height:34px}select{border-radius:4px;min-height:34px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #66A3EC}
+button[aria-pressed=true]{color:var(--primary);background:var(--soft);border-color:#B7D2F5}
+.done{background:var(--ok)}
+header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.brand-mark{background:var(--primary);color:#fff;border-radius:4px;width:26px;height:26px;font-size:13px}
+.brand .name{font-family:Montserrat,'IBM Plex Sans Thai',sans-serif;font-size:14px}
+.mast .ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.proj-pick select{color:var(--ink);background-color:#fff;border:1px solid var(--line);border-radius:4px;font-weight:600;
+  background-image:linear-gradient(45deg,transparent 50%,#5C6670 50%),linear-gradient(135deg,#5C6670 50%,transparent 50%)}
+.toolbar{padding:8px 20px;border-bottom:1px solid var(--line)}
+.summary{background:#fff;color:var(--ink);border-top:1px solid var(--line)}
+.summary .scope{color:var(--muted)}
+.summary b, .summary strong{color:var(--ink)}
+.card-head{background:#F7F8FA;color:var(--ink);border-bottom:1px solid var(--line)}
+.card-head .subtle,.card-head small{color:var(--muted)}
+.section-head{background:#F7F8FA;color:var(--ink);border-bottom:1px solid var(--line)}
+.ortho-chip{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 3px #0002}
+.ortho-chip[aria-expanded=true]{background:var(--soft);border-color:#B7D2F5;color:var(--primary)}
+.fp-label{background:var(--deep)}
+.bubble{background:var(--primary)} .map-pin{outline-color:var(--primary)}
+.cal{border-radius:6px}.cal-grid button{border-radius:4px}
+.pill,.sample{border-radius:4px}
+.ico{display:inline-block;width:16px;height:16px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.kpi span{color:var(--muted)}.kpi{border-left-color:var(--line)}.kpi b{font-size:20px;color:var(--ink)}.kpi.warn b{color:#B4640F}
+.summary{padding:10px 8px}
+.side-title h2{font-size:16px;letter-spacing:0}.card-head h3{font-size:20px;letter-spacing:0}.md-head h2{font-size:16px}
+.ortho-chip .lbl2{color:var(--muted);letter-spacing:.02em}
+.tile{background:#F7F8FA;border-radius:4px}.tile.st-done b{color:var(--ok)}
+.score{border-radius:6px}
+@media (max-width:600px){.map-tools{top:92px}}
+body,button,input,select,h1,h2,h3,.brand .name,.kpi b,.side-title h2,.card-head h3{font-family:'IBM Plex Sans Thai','IBM Plex Sans',system-ui,sans-serif!important;letter-spacing:0!important}
+body{font-size:14px}.brand .name{font-size:14px;font-weight:600}.side-title h2{font-size:16px;font-weight:600}.card-head h3{font-size:16px;font-weight:600}
+.kpi b{font-size:20px;font-weight:600}.kpi span{font-size:13px}.field{font-size:12px}button,select{font-size:14px}
+.toolbar{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.tb-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.tb-ico{width:16px;height:16px;flex:none;background:var(--muted);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.tb-div{width:1px;height:24px;background:var(--line);flex:none}
+.tb-range{display:inline-flex;align-items:center;gap:0;height:32px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.tb-range .field{display:block}
+.tb-range .date-btn{min-height:30px;height:30px;border:0;background:transparent;min-width:0;padding:0 10px;font-weight:500;font-size:14px}
+.tb-range .date-btn::after{display:none}
+.tb-range .date-btn:hover{background:var(--soft);color:var(--primary)}
+.tb-sep{color:var(--muted);font-size:13px}
+.tb-seg{display:inline-flex;height:32px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
+.tb-seg button{min-height:30px;height:30px;border:0;border-radius:0;border-right:1px solid var(--line);padding:0 12px;font-size:13px;font-weight:500;background:#fff;color:var(--ink)}
+.tb-seg button:last-child{border-right:0}
+.tb-seg button[aria-pressed=true]{background:var(--soft);color:var(--primary);font-weight:600}
+.fsel{display:inline-flex;align-items:center;height:32px;border:1px solid var(--line);border-radius:4px;background:#fff;padding-left:10px;max-width:260px;min-width:0;cursor:pointer}
+.fsel>span{font-size:12px;color:var(--muted);white-space:nowrap;padding-right:2px}
+.fsel select{border:0;min-height:30px;height:30px;background-color:transparent;font-size:14px;font-weight:500;padding:0 6px 0 4px;min-width:0;max-width:150px;text-overflow:ellipsis}
+.fsel select:focus-visible{outline:none}.fsel:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px #0062d92e}
+.fsel.on{border-color:#7FAEEA;background:var(--soft)}.fsel.on>span{color:var(--primary)}
+.tb-reset{min-height:30px;border:0;background:transparent;color:var(--primary);font-size:13px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+.mast .fsel-src{margin-right:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:820px){
+ .toolbar{display:none;padding:14px}
+ .toolbar.open{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+ .tb-group{width:100%}.tb-div{display:none}.tb-range{flex:1}.tb-range .field{flex:1}.tb-range .date-btn{width:100%}
+ .tb-seg{width:100%}.tb-seg button{flex:1}
+ .toolbar .fsel{width:100%;max-width:none}.toolbar .fsel select{flex:1;max-width:none}
+ .mast .fsel-src{display:none}
+ .tb-ico{display:none}
+}
+
+/* v49: การ์ดรายละเอียด Report — สเกลตัวอักษร 11/12/13/14/16/18 น้ำหนักเน้นเฉพาะค่าหลัก */
+.card{border-radius:6px}
+.card-head{padding:12px 14px;align-items:flex-start;gap:12px}
+.card-head .lbl{color:var(--muted);font-size:12px;font-weight:500;letter-spacing:.04em}
+.card-head h3{font-size:16px!important;font-weight:600!important;line-height:1.3;color:var(--ink);margin-top:2px}
+.card-head h3 small{font-size:13px;font-weight:400;color:var(--muted);margin-left:8px;font-variant-numeric:tabular-nums}
+.card-head p{font-size:14px;font-weight:500;color:var(--ink);margin-top:2px}
+.card-head .pill{font-size:12px;padding:3px 8px;margin-top:2px}
+.card-body{padding:12px 14px;gap:12px}
+.tiles{gap:8px}
+.tiles .tile{padding:8px 10px;border:1px solid var(--line);background:#fff;border-radius:4px}
+.tiles .tile .lbl{font-size:12px;font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--muted)}
+.tiles .tile b{font-size:16px!important;font-weight:600;color:var(--ink)!important;line-height:1.35;margin-top:2px;font-variant-numeric:tabular-nums}
+.tiles .tile b .unit{font-size:12px;font-weight:400;color:var(--muted);margin-left:4px}
+.tiles .tile em{font-size:12px;margin-top:1px}
+.tiles .tile.st-done{border-left:3px solid var(--ok)}.tiles .tile.st-doing{border-left:3px solid #FFA726}
+.tiles .tile.na b{font-weight:400;color:var(--muted)!important}
+.facts{grid-template-columns:88px 1fr;gap:8px 12px;font-size:14px;padding-top:10px;border-top:1px solid var(--line)}
+.facts dt{font-size:12px;color:var(--muted);letter-spacing:0;padding-top:1px}
+.facts dd{font-weight:400;color:var(--ink)}
+.tag{display:inline-block;border:1px solid var(--line);background:#F7F8FA;color:var(--ink);border-radius:4px;padding:1px 8px;font-size:13px;font-weight:500}
+.card-note{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.45}
+.card-note .ico{width:14px;height:14px;flex:none;margin-top:2px;vertical-align:0}
+.actions{gap:8px}
+.actions button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;border-radius:4px}
+.actions .ico{width:16px;height:16px;vertical-align:0}
+.back{display:inline-flex;align-items:center;font-size:13px;font-weight:500;border-radius:4px}
+.ico-layers{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%202L2%207l10%205%2010-5-10-5z%27/%3E%3Cpath%20d%3D%27M2%2017l10%205%2010-5%27/%3E%3Cpath%20d%3D%27M2%2012l10%205%2010-5%27/%3E%3C/svg%3E")}.ico-evid{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27/%3E%3Ccircle%20cx%3D%279%27%20cy%3D%279%27%20r%3D%272%27/%3E%3Cpath%20d%3D%27M21%2015l-5-5L5%2021%27/%3E%3C/svg%3E")}.ico-pin{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2021s-7-6.2-7-11a7%207%200%200%201%2014%200c0%204.8-7%2011-7%2011z%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2710%27%20r%3D%272.5%27/%3E%3C/svg%3E")}
+
+/* ===== v50: ปรับตามผลตรวจ Design (ชุดขนาด 12/13/14/16/20 · น้ำหนัก 400/500/600 · มุม 4/6 px) ===== */
+body{line-height:1.5}
+input[type=range]{min-height:24px}
+b,strong{font-weight:600}
+.num{font-weight:600}
+.lbl,.rounds b,.md-table th{font-size:12px!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important;color:var(--muted)!important;line-height:1.4}
+.ortho-chip .lbl2{font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted)}
+.score .lbl{font-size:12px!important}
+.score{background:#fff;padding:6px 12px}
+.score b{font-size:20px;line-height:1.3}
+.score b small{font-size:12px;font-weight:400}
+.side-title h2{font-size:16px!important;font-weight:600!important;line-height:1.4}
+.chips button{border-radius:4px;min-height:32px;font-size:13px!important;font-weight:500!important;background:#fff}
+.chips button[aria-pressed=true]{border-color:var(--primary)!important;background:var(--soft)!important;color:var(--primary)!important;box-shadow:none!important}
+/* รายการ Timeline ให้เข้ากับการ์ดรายละเอียด */
+.tl-day{font-size:12px!important;font-weight:500;letter-spacing:0!important;color:var(--muted);margin:14px 2px 6px}
+.tl-item{border-radius:6px!important;background:#fff!important;box-shadow:none!important;padding:12px!important}
+.tl-item:hover{border-color:#B7D2F5!important;background:#fff!important}
+.tl-item.active{border-color:var(--primary)!important;box-shadow:0 0 0 1px var(--primary)!important;background:#fff!important}
+.tl-item.flag-doing{padding-top:28px!important}
+.tl-flag{border-radius:6px 0 4px 0!important;background:#FFF3E0!important;color:#8A4B00!important;font-size:12px!important;font-weight:500!important}
+.tl-flag::before{background:#FFA726!important;color:#fff!important;font-size:12px!important}
+.tl-when b{font-size:14px!important;font-weight:600!important;line-height:1.4}
+.tl-when span{font-size:12px}
+.tl-tiles .tile{background:#fff!important;border:1px solid var(--line);border-radius:4px;padding:6px 8px}
+.tl-tiles .tile b{font-size:14px!important;font-weight:600;color:var(--ink)!important;line-height:1.4}
+.tl-tiles .tile em{font-size:12px}
+.tl-tiles .tile.st-done{border-left:3px solid var(--ok)}.tl-tiles .tile.st-doing{border-left:3px solid #FFA726}
+.tl-ev small{font-size:12px}
+.tl-thumb{border-radius:4px!important}
+.tl-foot{font-size:13px}
+.tl-foot .work{font-weight:500!important}
+.dot{font-size:12px;font-weight:500!important}
+.dot.done{color:var(--ok)!important}.dot.doing{color:#8A4B00!important}
+.tl-note{display:inline-flex!important;align-items:flex-start;gap:5px;background:#FFF8EC!important;border:1px solid #F3DDB8;color:#6B3A00!important;border-radius:4px!important;padding:3px 8px!important;font-size:12px!important}
+.tl-note .ico{width:13px;height:13px;flex:none;margin-top:3px;vertical-align:0}
+.tag{display:inline-block;border:1px solid var(--line);background:#F7F8FA;color:var(--ink);border-radius:4px;padding:1px 8px;font-size:12px;font-weight:500;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:12px!important;font-weight:500!important;padding:2px 8px}
+/* แผนที่ */
+.sta-label{font:500 12px/18px 'IBM Plex Sans Thai',sans-serif!important;border-color:#5C6670!important;color:#2E2E2E!important}
+.map-comment{display:inline-flex;gap:4px;border-radius:4px!important;font-size:12px!important;font-weight:600!important;background:#FFF3E0!important;color:#6B3A00!important;position:relative}
+.map-comment .ico{width:13px;height:13px;vertical-align:0}
+.map-comment::before{content:'';position:absolute;inset:-10px}
+.map-banner{font-size:12px!important;border-radius:4px!important}
+.playbar button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.playbar .ico{width:12px;height:12px;vertical-align:0}
+.open-filters .ico{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
+.ico-chev{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%209l6%206%206-6%27/%3E%3C/svg%3E");width:14px;height:14px;color:var(--muted)}
+.ico-note{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M21%2015a2%202%200%200%201-2%202H7l-4%204V5a2%202%200%200%201%202-2h14a2%202%200%200%201%202%202z%27/%3E%3C/svg%3E")}.ico-filter{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h16M7%2012h10M10%2018h4%27/%3E%3C/svg%3E")}.ico-play{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%204l13%208-13%208z%27%20fill%3D%27black%27/%3E%3C/svg%3E")}.ico-pause{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%204h3v16H7zM14%204h3v16h-3z%27%20fill%3D%27black%27/%3E%3C/svg%3E")}
+/* มือถือ: ช่องกรอก 16px กัน iPhone ซูม · ปุ่มแตะ ≥44px */
+@media (max-width:820px){
+  select,input,textarea,.proj-pick select{font-size:16px!important}
+  .mast button,#refresh,.open-filters,.ortho-chip,.map-tools button,.playbar button,.chips button,.back,.actions button,.tb-seg button,.tb-range .date-btn{min-height:44px!important}
+  #refresh{min-width:44px}
+  .proj-pick select{min-height:44px!important}
+  input[type=range]{min-height:24px}
+  .fsel{height:44px!important}
+  .bubble{width:44px!important;height:44px!important}
+  .tl-flag{font-size:12px!important}
+}
+
+/* v58 · การ์ด Report: รูปหลักฐานบนสุด · ปุ่มติดล่าง · ปิดด้วย × มุมขวาบน */
+.card-head-r{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.card-close{width:36px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.card-close:hover{background:#F3F6FA}.card-close .ico{width:16px;height:16px}
+.ico-x{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;background:currentColor;display:inline-block}
+.evid-hero{position:relative;display:block;width:100%;aspect-ratio:16/9;min-height:0;padding:0;border:0;border-radius:6px;overflow:hidden;background:#1d2a26;cursor:zoom-in}
+.evid-hero img{width:100%;height:100%;object-fit:cover;display:block}.evid-hero img.blur{filter:blur(6px);transform:scale(1.08)}
+.evid-hero .evid-count{position:absolute;right:8px;bottom:8px;background:#000000b3;color:#fff;font-size:13px;font-weight:500;padding:4px 10px;border-radius:6px}
+.evid-hero .evid-wait{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:13px;background:#00000040}
+.evid-hero.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:auto;height:72px;background:#F3F6F5;color:var(--muted);font-size:13px;cursor:pointer;border:1px dashed var(--line)}
+.evid-hero:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.card-dock{position:sticky;bottom:-16px;margin:10px -12px -16px;padding:10px 12px 12px;background:#fff;border-top:1px solid var(--line);z-index:2}
+.card-dock button{min-height:40px;font-size:14px}
+/* หมุดรูปถ่ายบนแผนที่ */
+.photo-pin{position:relative;display:block;width:100%;height:100%;cursor:pointer}
+.photo-pin .pp-face{position:absolute;left:0;top:0;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#fff;border:3px solid var(--pc,#0062D9);box-shadow:0 2px 8px #0b1f1873;display:grid;place-items:center}
+.photo-pin .pp-face img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-pin.nophoto .pp-face{background:var(--pc,#0062D9);color:#fff}.photo-pin.nophoto .ico{width:18px;height:18px}
+.photo-pin .pp-tail{position:absolute;left:50%;bottom:0;width:0;height:0;transform:translateX(-50%);border-left:7px solid transparent;border-right:7px solid transparent;border-top:12px solid var(--pc,#0062D9)}
+.photo-pin.st-done{--pc:#008043}.photo-pin.st-doing{--pc:#C26A00}.photo-pin.st-other{--pc:#775495}
+.photo-pin .pp-n{position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#0062D9;color:#fff;font-size:12px;font-weight:600;line-height:20px;text-align:center;border:2px solid #fff}
+.photo-pin.active .pp-face{outline:3px solid var(--hl);outline-offset:1px}
+/* v62 · รายการจากฟอร์มที่ NILA ยังไม่ยืนยัน · ใช้สีเตือนเดียวกับ pill.pending */
+.pill.uc{background:#FFF4E5;color:#8A4B00;border:1px solid #F5C98B}.tl-item.is-uc{border-style:dashed}
+</style>
+</head>
+<body>
+<header><div class="mast">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">R</span><span class="name">Road Project</span></div>
+  <label class="project-chip proj-pick"><span class="sr">โครงการ</span><select id="proj" aria-label="เลือกโครงการ"></select></label>
+  <span class="spacer"></span>
+  <label class="fsel fsel-src"><span>ข้อมูล</span><select id="source"><option value="reports">รายงานจาก OCR</option><option value="demo">ชั้นถนนจำลอง (ทดสอบภาพตัด)</option></select></label>
+  <button id="refresh" type="button" class="ghost" aria-label="รีเฟรชข้อมูล" title="โหลดข้อมูลล่าสุดจาก OCR"><span class="ico" aria-hidden="true" style="--i:url(&quot;data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M21%2012a9%209%200%201%201-3-6.7L21%208%27/%3E%3Cpath%20d%3D%27M21%203v5h-5%27/%3E%3C/svg%3E&quot;)"></span></button>
+</div></header>
+
+<section class="toolbar" id="toolbar" aria-label="ตัวกรอง">
+  <div class="tb-group" role="group" aria-label="ช่วงเวลา">
+    <span class="tb-ico" style="--i:url(&quot;data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%274%27%20width%3D%2718%27%20height%3D%2718%27%20rx%3D%272%27/%3E%3Cpath%20d%3D%27M16%202v4M8%202v4M3%2010h18%27/%3E%3C/svg%3E&quot;)" aria-hidden="true"></span>
+    <div class="dates tb-range">
+      <div class="field date-field"><span id="start-label" class="sr">ตั้งแต่วันที่</span><button id="start-btn" type="button" class="date-btn" aria-haspopup="dialog" aria-labelledby="start-label start-btn"></button></div>
+      <span class="tb-sep" aria-hidden="true">–</span>
+      <div class="field date-field"><span id="end-label" class="sr">ถึงวันที่</span><button id="end-btn" type="button" class="date-btn" aria-haspopup="dialog" aria-labelledby="end-label end-btn"></button></div>
+    </div>
+    <div class="presets tb-seg" role="group" aria-label="ช่วงด่วน">
+      <button type="button" data-preset="7">7 วัน</button><button type="button" data-preset="30">30 วัน</button><button type="button" data-preset="all">ทั้งโครงการ</button>
+    </div>
+  </div>
+  <span class="tb-div" aria-hidden="true"></span>
+  <div class="tb-group tb-filters" role="group" aria-label="กรองงาน">
+    <span class="tb-ico" style="--i:url(&quot;data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M22%203H2l8%209.5V19l4%202v-8.5L22%203z%27/%3E%3C/svg%3E&quot;)" aria-hidden="true"></span>
+    <label class="fsel"><span>ประเภทงาน</span><select id="work-type"></select></label>
+    <label class="fsel"><span>รายละเอียดงาน</span><select id="work-detail"></select></label>
+    <label class="fsel"><span>ชั้นถนน</span><select id="layer"></select></label>
+    <button type="button" class="tb-reset" id="tb-reset" hidden>ล้างตัวกรอง</button>
+  </div>
+  <button type="button" class="close-filters primary" id="close-filters">ใช้ตัวกรอง</button>
+</section>
+
+<div class="app" id="app">
+  <div class="map-col">
+    <div class="map-wrap" id="map-wrap">
+      <div id="map" aria-label="แผนที่ความคืบหน้า"></div>
+      <div id="fallback" class="fallback-map" hidden></div>
+      <div class="map-banner" id="map-banner"></div>
+      <div class="map-left">
+        <div class="row">
+          <button type="button" class="open-filters" id="open-filters"><span class="ico ico-filter" aria-hidden="true"></span>ตัวกรอง</button>
+          <div class="ortho" id="ortho">
+            <button type="button" class="ortho-chip" id="ortho-btn" aria-expanded="false" aria-controls="ortho-panel"><span class="ico" aria-hidden="true" style="--i:url(&quot;data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%202L2%207l10%205%2010-5-10-5z%27/%3E%3Cpath%20d%3D%27M2%2017l10%205%2010-5%27/%3E%3Cpath%20d%3D%27M2%2012l10%205%2010-5%27/%3E%3C/svg%3E&quot;)"></span><span><span class="lbl2">ภาพจาก QGIS</span> <span id="ortho-label">ไม่แสดง</span></span><span class="ico ico-chev" aria-hidden="true"></span></button>
+            <div class="ortho-panel" id="ortho-panel" hidden>
+              <div class="op-head"><b>ภาพแผนที่จาก QGIS / โดรน</b><span class="subtle" id="op-proj"></span></div>
+              <div class="ortho-list" id="ortho-list" role="radiogroup" aria-label="เลือกภาพตามวันที่บิน"></div>
+              <label class="op-row">ความทึบ<input type="range" id="ortho-opacity" min="20" max="100" value="90"><span id="ortho-op-val">90%</span></label>
+              <details class="ortho-add" id="ortho-add" hidden>
+                <summary>＋ อัปโหลดภาพจาก QGIS</summary>
+                <p class="hint">รองรับ <b>GeoTIFF (.tif)</b> หรือ <b>PNG/JPG + ไฟล์พิกัด (.pgw / .jgw / .wld)</b> จาก QGIS เมนู Project › Import/Export › Export Map to Image โดยติ๊ก “Append georeference information” แนบไฟล์ .aux.xml มาด้วยได้ เพื่อให้ระบบอ่านระบบพิกัดเอง</p>
+                <label class="fld">ไฟล์ภาพ (เลือกพร้อมกันได้หลายไฟล์)<input type="file" id="ortho-files" multiple accept=".tif,.tiff,.png,.jpg,.jpeg,.pgw,.jgw,.tfw,.wld,.xml"></label>
+                <label class="fld">วันที่บิน / วันที่ของภาพ (วว/ดด/ปปปป พ.ศ.)<input type="text" id="ortho-date" inputmode="numeric" placeholder="28/09/2569"></label>
+                <label class="fld">ระบบพิกัดของภาพ<select id="ortho-crs">
+                  <option value="auto">อ่านจากไฟล์อัตโนมัติ</option>
+                  <option value="32647">WGS 84 / UTM zone 47N (EPSG:32647)</option>
+                  <option value="32648">WGS 84 / UTM zone 48N (EPSG:32648)</option>
+                  <option value="24047">Indian 1975 / UTM zone 47N (EPSG:24047)</option>
+                  <option value="24048">Indian 1975 / UTM zone 48N (EPSG:24048)</option>
+                  <option value="4326">WGS 84 ละติจูด/ลองจิจูด (EPSG:4326)</option>
+                  <option value="3857">Web Mercator (EPSG:3857)</option>
+                </select></label>
+                <button type="button" class="primary" id="ortho-add-btn">เพิ่มลงแผนที่</button>
+                <p class="op-status" id="ortho-status" role="status"></p>
+              </details>
+              <p class="hint">เพิ่มชุดภาพที่ระบบ OCR › Master Data › ภาพแผนที่ (ผู้รับผิดชอบ / ผู้ดูแลระบบ)</p>
+            </div>
+          </div>
+        </div>
+        <div class="legend" id="legend" aria-label="สัญลักษณ์สถานะ"></div>
+      </div>
+      <div class="map-tools">
+        <div class="tool-group">
+          <button id="show-pins" type="button" aria-pressed="true">หมุดภาพ</button>
+          <button id="show-notes" type="button" aria-pressed="true">หมายเหตุ</button>
+        </div>
+        <div class="tool-group">
+          <button id="street" type="button" aria-pressed="true">ถนน</button>
+          <button id="satellite" type="button" aria-pressed="false">ดาวเทียม</button>
+          <button id="fit" type="button">เต็มแนว</button>
+        </div>
+      </div>
+      <div class="playbar" aria-label="ลำดับเวลา">
+        <div class="buttons"><button id="prev" type="button" aria-label="วันก่อน">‹</button><button id="play" type="button" class="primary"><span class="ico ico-play" aria-hidden="true"></span>เล่น</button><button id="next" type="button" aria-label="วันถัดไป">›</button></div>
+        <div><input id="day" type="range" min="0" step="1" aria-label="วันที่แสดงความคืบหน้าสะสม"><div class="range-label"><span id="range-start"></span><span id="range-end"></span></div></div>
+        <div class="asof"><small>สถานะสะสมถึง</small><time id="as-of"></time></div>
+      </div>
+    </div>
+    <div class="summary" id="summary" aria-label="สรุป"></div>
+  </div>
+  <aside class="side" id="side" aria-labelledby="side-title">
+    <button class="sheet-handle" id="sheet-handle" type="button" aria-label="ขยายหรือย่อ Activity Timeline"></button>
+    <div class="side-head">
+      <div class="side-title"><div><h2 id="side-title">Activity Timeline</h2><span class="subtle" id="tl-count"></span></div><div class="score" id="score"></div></div>
+      <div class="mobile-kpis" id="mobile-kpis"></div>
+      <div class="chips" id="chips" role="group" aria-label="กรองรายการ">
+        <button type="button" data-chip="all">ทั้งหมด</button>
+        <button type="button" data-chip="notes">มีหมายเหตุ</button>
+        <button type="button" data-chip="doing">กำลังดำเนินงาน</button>
+        <button type="button" data-chip="done">เสร็จสิ้น</button>
+      </div>
+      <div class="seg-filter" id="seg-filter" hidden></div>
+    </div>
+    <div class="side-body" id="side-body"></div>
+  </aside>
+</div>
+
+
+<div id="cal" class="cal" role="dialog" aria-label="เลือกวันที่" hidden></div>
+<dialog id="section-dialog" class="section-dialog" aria-labelledby="section-title">
+  <div class="dlg-head"><h2 id="section-title" style="font-size:16px">ภาพตัดชั้นถนน</h2><form method="dialog"><button aria-label="ปิด">✕</button></form></div>
+  <div class="dlg-body" id="section-body"></div>
+</dialog>
+<dialog id="cluster" class="cluster-dialog" aria-labelledby="cluster-title"><h2 id="cluster-title"></h2><div id="cluster-list" class="list"></div><form method="dialog"><button>ปิด</button></form></dialog>
+<dialog id="story" class="story" aria-label="หลักฐานของครั้งที่รายงาน"><div class="story-frame" id="story-frame">
+  <img class="story-image" id="story-image" alt="ภาพหลักฐาน">
+  <div class="story-wait" id="story-wait" hidden><span class="spin" aria-hidden="true"></span><span id="story-wait-text">กำลังดึงรูปถ่ายจาก PDF…</span></div>
+  <div class="story-nav"><button id="story-prev" type="button" aria-label="ภาพก่อน">‹</button><button id="story-next" type="button" aria-label="ภาพถัดไป">›</button></div>
+  <div class="story-header"><div class="progress" id="story-progress"></div><div class="row"><span class="sample" id="story-badge">หลักฐานตัวอย่าง · หน้า PDF จำลอง</span><button id="story-close" type="button" aria-label="ปิด">✕</button></div></div>
+  <div class="story-caption" id="story-caption"></div>
+</div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script id="report-data" type="application/json">__REPORT_DATA__</script>
+<script id="road-ctx" type="application/json">__ROAD_CTX__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const build = (tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+const control = (text, fn, cls = '') => { const b = build('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+const isMobile = () => matchMedia('(max-width:820px)').matches;
+const msDay = 86400000;
+const parseDay = v => v ? Date.parse(v + 'T00:00:00Z') / msDay : NaN;
+const isoDay = v => new Date(v * msDay).toISOString().slice(0, 10);
+const dateBE = v => { const [y, m, d] = isoDay(v).split('-'); return d + '/' + m + '/' + (Number(y) + 543); };
+const MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const MON_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const WEEKDAYS = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+const shortBE = v => { const d = new Date(v * msDay); return d.getUTCDate() + ' ' + MON_S[d.getUTCMonth()]; };
+function meters(s) { const m = String(s).trim().match(/^(\d+)\+(\d{1,3}(?:\.\d+)?)$/); return m ? 1000 * Number(m[1]) + Number(m[2]) : NaN; }
+function sta(v) {
+  const mm = Math.round(v * 1000), whole = String(Math.floor(mm / 1000) % 1000).padStart(3, '0'), frac = String(mm % 1000).padStart(3, '0').replace(/0+$/, '');
+  return Math.floor(mm / 1000000) + '+' + whole + (frac ? '.' + frac : '');
+}
+const statusStyle = {
+  partial:{label:'เสร็จบางชั้น', color:'#49927c'}, partialSpan:{label:'เสร็จบางช่วง', color:'#49927c'},
+  done:{label:'เสร็จสิ้น', color:'#008043'}, doing:{label:'กำลังดำเนินงาน', color:'#a76320'},
+  planned:{label:'ยังไม่เริ่ม', color:'#677fbd'}, empty:{label:'ไม่มีข้อมูล', color:'#9daea5'}, other:{label:'สถานะอื่น', color:'#775495'}
+};
+const statusKey = v => v === 'เสร็จสิ้น' ? 'done' : v === 'กำลังดำเนินงาน' ? 'doing' : 'other';
+const ALL = '__all__';
+const PENDING = 'รอข้อมูลชั้นถนน';
+const demoLayers = ['คันทาง / ดินถม','ลูกรัง','Subbase','Base','ผิวทาง'];   // ล่าง → บน (ตัวอย่าง ลำดับจริงใช้ของระบบเดิม)
+const sideLabels = {LT:'ฝั่งซ้าย (LT)', RT:'ฝั่งขวา (RT)'};
+const rawReports = JSON.parse($('report-data').textContent);
+// v62 · รายการจากฟอร์มหน้างาน: รูปที่แนบใช้ช่องหลักฐานเดียวกับรูปจาก PDF (fileId = FORM:<ids>)
+rawReports.forEach(r => { if (!r.fileId && r.photos && r.photos.length) r.fileId = 'FORM:' + r.photos.join(','); });
+const isFormEv = id => /^FORM:/.test(id || '');
+const ucPill = r => r.unconfirmed ? build('span', 'pill uc', 'ยังไม่ยืนยัน') : null;
+// v59 · ขอให้หน้าหลักโหลดหลักฐานเตรียมไว้เบื้องหลัง (รายงานล่าสุดก่อน) → กดดูแล้วขึ้นทันที
+setTimeout(() => { const ids = rawReports.slice().sort((a, b) => (b.day || 0) - (a.day || 0)).map(r => r.fileId).filter(Boolean); if (ids.length) toParent({type:'evidPrefetch', fileIds:ids}); }, 1200);
+const CTX = JSON.parse($('road-ctx').textContent);   // {project, name, projects:[{code,name,rows}], sets:[...], skipped}
+const toParent = m => { try { parent.postMessage(Object.assign({rp:1}, m), '*'); } catch (e) { } };
+// v54 · รูปถ่ายจาก PDF: หน้าหลักขอ/สร้างให้ (36ข สร้างครั้งแรกตอนเปิดดู) · fileId → {state, items:[{url,page,idx}], msg}
+const evid = new Map();
+function evidWant(fileId) {
+  if (!fileId) return null;
+  if (!evid.has(fileId)) { evid.set(fileId, {state:'loading', items:[], msg:isFormEv(fileId) ? 'กำลังโหลดรูปจากหน้างาน…' : 'กำลังดึงรูปถ่ายจาก PDF…'}); toParent({type:'evid', fileId}); }
+  return evid.get(fileId);
+}
+window.addEventListener('message', e => {
+  const d = e.data; if (!d || d.rp !== 1 || e.source !== parent) return;
+  if (d.type === 'evidpin') { rawReports.forEach(x => { if (x.fileId === d.fileId) x.pin = d.url; }); (groups.reports || []).forEach(x => { if (x.fileId === d.fileId) x.pin = d.url; }); if (typeof drawMap === 'function') drawMap(); return; }
+  if (d.type !== 'evid') return;
+  evid.set(d.fileId, {state:d.state, items:d.items || [], msg:d.msg || ''});
+  if (d.state !== 'loading') imageCache.forEach((v, k) => { if (k.indexOf(d.fileId + '|') === 0) imageCache.delete(k); });
+  const r = $('story').open && storyRows[storyIndex];
+  if (r && r.fileId === d.fileId) renderStory();
+  const a = typeof activeRow === 'function' && state.active && activeRow();
+  if (a && a.fileId === d.fileId) { const h = document.querySelector('.evid-hero'); if (h) h.replaceWith(evidHero(a)); }
+  if (d.state === 'ok' && d.items.length) document.querySelectorAll('img[data-evid="' + d.fileId + '"]').forEach(im => { im.src = d.items[0].url; im.classList.add('real'); });
+});
+$('proj').replaceChildren(...CTX.projects.map(p => { const o = build('option', '', p.name.indexOf(p.code) >= 0 ? p.name : p.name + ' (' + p.code + ')'); o.value = p.code; return o; }));
+$('proj').value = CTX.project; $('op-proj').textContent = CTX.name || CTX.project;
+$('proj').onchange = () => toParent({type:'project', code:$('proj').value});
+if (!rawReports.length) {
+  const e = build('div', 'rp-empty'); e.append(build('b', '', CTX.projects.length ? 'ยังไม่มีรายงานที่ยืนยันแล้วของโครงการนี้' : 'ยังไม่มีโครงการที่คุณดูได้'),
+    build('span', 'subtle', 'Road Project ใช้เฉพาะแถวที่ยืนยันเข้า Excel แล้ว และต้องมี STA เริ่ม–จบ กับวันที่'));
+  document.body.append(e);
+  throw new Error('ROAD_EMPTY');
+}
+const minDate = Math.min(...rawReports.map(r => parseDay(r.date)));
+const maxDate = Math.max(...rawReports.map(r => parseDay(r.date)));
+const demoPlans = demoLayers.flatMap((layer, i) => ['LT','RT'].map(side => ({layer, side, from:42100 + i * 35, to:42870 - i * 20})));
+const demoEntries = [
+  ['DEMO-01',0,'LT',42100,42600,0,'done'], ['DEMO-02',0,'RT',42100,42700,1,'done'], ['DEMO-03',1,'LT',42140,42580,2,'doing'],
+  ['DEMO-03',1,'LT',42140,42580,5,'done'], ['DEMO-04',1,'RT',42340,42810,3,'done'], ['DEMO-05',2,'LT',42300,42760,4,'doing'],
+  ['DEMO-06',2,'LT',42400,42600,5,'done'], ['DEMO-07',3,'RT',42320,42600,7,'doing'], ['DEMO-08',4,'LT',42280,42400,9,'done']
+];
+const demoRounds = new Map();
+const rawDemo = demoEntries.map(([id,i,side,from,to,offset,kind]) => {
+  const n = (demoRounds.get(id) || 0) + 1; demoRounds.set(id, n);
+  return {id, type:'งานจำลอง', work:'ตัวอย่างงาน ' + demoLayers[i], side, layer:demoLayers[i], from:sta(from), to:sta(to),
+    date:isoDay(minDate + offset), time:'', round:String(n).padStart(3,'0'), status:statusStyle[kind].label,
+    note:'ข้อมูลจำลองสำหรับทดสอบหน้าจอ', author:null, qty:null, unit:null, page:null};
+});
+function normalize(r) {
+  const sides = ['LT','RT'].filter(s => r.side.includes(s));
+  return {...r, sides, layer:r.layer || PENDING, start:meters(r.from), end:meters(r.to), day:parseDay(r.date), key:r.id + '/' + r.round};
+}
+const groups = {reports:rawReports.map(normalize), demo:rawDemo.map(normalize)};
+const state = {mode:'reports', start:minDate, end:maxDate, day:maxDate, preset:'all', layer:ALL, base:'street',
+  pins:true, notes:true, chip:'all', seg:null, active:null, sheet:'peek', play:null, cal:null, sectionSide:null};
+
+const layers = () => state.mode === 'demo' ? demoLayers : [PENDING];
+const layerMatch = r => state.layer === ALL || r.layer === state.layer;
+const byLatest = (a,b) => b.day - a.day || (b.time || '').localeCompare(a.time || '') || b.round.localeCompare(a.round, undefined, {numeric:true}) || a.id.localeCompare(b.id);
+const unique = rows => [...new Map(rows.map(r => [r.key, r])).values()];
+const hasNote = r => { const n = (r.note || '').trim(); return Boolean(n && n !== '-'); };
+const overlapSeg = (r, s) => r.sides.includes(s.side) && r.start < s.to && r.end > s.from;
+const spanLabel = z => sta(z.from) + ' – ' + sta(z.to);
+function filtered() {
+  const t = $('work-type').value, w = $('work-detail').value;
+  return groups[state.mode].filter(r => (!t || r.type === t) && (!w || r.work === w));
+}
+// สถานะสะสม: ทุกครั้งที่รายงานถึงวันที่เลื่อน แล้วเลือกครั้งล่าสุดของแต่ละ Report
+function progress() {
+  const history = unique(filtered().filter(r => r.day <= state.day)).sort(byLatest);
+  const latest = [...new Map([...history].reverse().map(r => [r.id, r])).values()];
+  return {history, latest};
+}
+// กิจกรรมในช่วงวันที่ [ตั้งแต่, วันที่เลื่อน]
+const inWindow = history => history.filter(r => r.day >= state.start && layerMatch(r));
+function timelineRows(history) {
+  let rows = inWindow(history);
+  if (state.seg) rows = rows.filter(r => overlapSeg(r, state.seg));
+  if (state.chip === 'notes') rows = rows.filter(hasNote);
+  if (state.chip === 'doing') rows = rows.filter(r => statusKey(r.status) === 'doing');
+  if (state.chip === 'done') rows = rows.filter(r => statusKey(r.status) === 'done');
+  return rows;
+}
+function splitSegments(layer, side, latest, [start, end]) {
+  const reports = latest.filter(r => r.layer === layer && r.sides.includes(side) && r.start < end && r.end > start);
+  const plans = (state.mode === 'demo' ? demoPlans : []).filter(p => p.layer === layer && p.side === side);
+  const lim = new Set([start, end]);
+  for (const it of [...reports.map(r => ({from:r.start, to:r.end})), ...plans]) for (const v of [it.from, it.to]) if (v > start && v < end) lim.add(v);
+  const pos = [...lim].sort((a,b) => a - b);
+  return pos.slice(0, -1).map((from, i) => {
+    const to = pos[i + 1], rows = reports.filter(r => r.start < to && r.end > from).sort(byLatest);
+    const plan = plans.some(p => p.from < to && p.to > from);
+    const active = rows.find(r => statusKey(r.status) === 'doing') || rows[0];
+    return {layer, side, from, to, ids:rows.map(r => r.id), kind:active ? statusKey(active.status) : plan ? 'planned' : 'empty'};
+  });
+}
+function statusForSection(latest, side, from, to) {
+  const parts = layers().flatMap(l => splitSegments(l, side, latest, [from, to]));
+  if (parts.some(p => p.kind === 'doing')) return 'doing';
+  if (parts.some(p => p.kind === 'other')) return 'other';
+  if (parts.some(p => p.kind === 'done')) return parts.some(p => p.kind === 'planned') ? 'partial' : 'done';
+  return parts.some(p => p.kind === 'planned') ? 'planned' : 'empty';
+}
+function layerStatus(layer, zone, latest) {
+  const parts = splitSegments(layer, zone.side, latest, [zone.from, zone.to]), k = new Set(parts.map(p => p.kind));
+  const kind = k.has('doing') ? 'doing' : k.has('other') ? 'other' : k.has('done') ? (k.size === 1 ? 'done' : 'partialSpan') : k.has('planned') ? 'planned' : 'empty';
+  return {kind, parts};
+}
+// ---------- ตัวกรองและวันที่ ----------
+function setOptions(node, options, value) {
+  node.replaceChildren(...options.map(([k, l]) => new Option(l, k)));
+  node.value = options.some(([k]) => k === value) ? value : options[0][0];
+}
+function sourceOptions() {
+  const rows = groups[state.mode];
+  setOptions($('work-type'), [['','ทุกประเภท'], ...[...new Set(rows.map(r => r.type))].map(t => [t, t])], '');
+  setOptions($('work-detail'), [['','ทุกรายละเอียด'], ...[...new Set(rows.map(r => r.work))].sort((a,b) => a.localeCompare(b, 'th')).map(t => [t, t])], '');
+  setOptions($('layer'), [[ALL,'ทุกชั้น (สถานะรวม)'], ...layers().map(l => [l, l])], state.layer);
+  state.layer = $('layer').value;
+}
+function syncDates() {
+  $('start-btn').textContent = dateBE(state.start); $('end-btn').textContent = dateBE(state.end);
+  $('day').max = state.end - state.start; $('day').value = state.day - state.start;
+  $('day').setAttribute('aria-valuetext', dateBE(state.day));
+  $('range-start').textContent = dateBE(state.start); $('range-end').textContent = dateBE(state.end);
+  $('as-of').dateTime = isoDay(state.day); $('as-of').textContent = dateBE(state.day);
+  $('prev').disabled = state.day === state.start; $('next').disabled = state.day === state.end; $('play').disabled = state.start === state.end;
+  document.querySelectorAll('[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.preset === state.preset)));
+  tbMark();
+}
+function tbMark() {
+  let any = false;
+  for (const id of ['work-type','work-detail','layer']) { const el = $(id), on = el.options.length && el.value !== el.options[0].value; el.closest('.fsel').classList.toggle('on', on); any = any || on; }
+  $('tb-reset').hidden = !any;
+}
+function openCal(field) {
+  stopPlaying();
+  if (state.cal && state.cal.field === field) { closeCal(); return; }
+  const d = new Date(state[field] * msDay);
+  state.cal = {field, y:d.getUTCFullYear(), m:d.getUTCMonth()};
+  $(field + '-btn').parentElement.append($('cal')); $('cal').hidden = false; renderCal();
+}
+function closeCal(focus = true) { if (!state.cal) return; const f = state.cal.field; state.cal = null; $('cal').hidden = true; if (focus) $(f + '-btn').focus(); }
+function renderCal() {
+  const {field, y, m} = state.cal, first = Date.UTC(y, m, 1) / msDay, days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const lead = new Date(first * msDay).getUTCDay(), reportDays = new Set(groups[state.mode].map(r => r.day));
+  const lo = field === 'start' ? minDate : state.start, hi = field === 'start' ? state.end : maxDate;
+  const head = build('div', 'cal-head');
+  const prev = control('‹', () => moveMonth(-1)); prev.setAttribute('aria-label', 'เดือนก่อน');
+  const next = control('›', () => moveMonth(1)); next.setAttribute('aria-label', 'เดือนถัดไป');
+  const md = new Date(minDate * msDay);
+  prev.disabled = first <= Date.UTC(md.getUTCFullYear(), md.getUTCMonth(), 1) / msDay; next.disabled = first + days > maxDate;
+  head.append(prev, build('span', '', MONTHS[m] + ' ' + (y + 543)), next);
+  const grid = build('div', 'cal-grid');
+  WEEKDAYS.forEach(w => grid.append(build('span', 'wd', w)));
+  for (let i = 0; i < lead; i++) grid.append(build('span'));
+  for (let d = 1; d <= days; d++) {
+    const v = first + d - 1;
+    const b = control(String(d), () => pickDate(field, v), [reportDays.has(v) ? 'has' : '', v === state[field] ? 'sel' : '', v >= state.start && v <= state.end ? 'inrange' : ''].join(' '));
+    b.disabled = v < lo || v > hi; b.setAttribute('aria-label', dateBE(v) + (reportDays.has(v) ? ' มีรายงาน' : ''));
+    grid.append(b);
+  }
+  const note = build('div', 'cal-note'); note.append(build('i'), build('span', '', 'มีรายงานในวันนั้น'));
+  $('cal').replaceChildren(head, grid, note);
+}
+function moveMonth(s) { const c = state.cal, d = new Date(Date.UTC(c.y, c.m + s, 1)); c.y = d.getUTCFullYear(); c.m = d.getUTCMonth(); renderCal(); }
+function pickDate(field, v) { state[field] = v; state.preset = null; state.day = Math.max(state.start, Math.min(state.end, field === 'end' ? v : state.day)); closeCal(); updateView(); }
+function applyPreset(p) {   // นับย้อนจากวันล่าสุดที่มีรายงาน (ข้อ 8ก)
+  stopPlaying(); state.preset = p; state.end = maxDate;
+  state.start = p === 'all' ? minDate : Math.max(minDate, maxDate - (Number(p) - 1)); state.day = state.end; updateView();
+}
+// ---------- แนวถนน (ตัวอย่าง) ----------
+const SAMPLE_ALIGN = CTX.alignment && CTX.alignment.length > 1 ? null : true;
+const alignment = !SAMPLE_ALIGN ? CTX.alignment : [
+  [24000,12.62,101.27],[24500,12.624,101.272],[25400,12.63,101.278],[29500,12.65,101.296],[32325,12.668,101.312],
+  [35000,12.673,101.335],[40000,12.702,101.362],[42200,12.717,101.375],[42500,12.719,101.378],[42900,12.721,101.381],
+  [45000,12.738,101.39],[45700,12.744,101.394],[45875,12.7454,101.395],[46000,12.7465,101.3958]
+];
+const mapExtent = [alignment[0][0], alignment.at(-1)[0]];
+function locationAt(s) {
+  if (s < mapExtent[0] || s > mapExtent[1]) return null;
+  const i = alignment.findIndex(v => v[0] >= s); if (i === 0) return alignment[0].slice(1);
+  const [s1, y1, x1] = alignment[i - 1], [s2, y2, x2] = alignment[i], f = (s - s1) / (s2 - s1);
+  return [y1 + f * (y2 - y1), x1 + f * (x2 - x1)];
+}
+const fitLine = (from, to) => { const l = lineBetween(from, to); return l.length ? l : lineBetween(...mapExtent); };
+const lineBetween = (from, to) => {   // v62 · ตัดช่วงให้อยู่ในแนวถนน (STA นอกแนวถนนไม่ทำให้แผนที่พัง)
+  from = Math.min(mapExtent[1], Math.max(mapExtent[0], from)); to = Math.min(mapExtent[1], Math.max(mapExtent[0], to));
+  if (to <= from) return [];
+  return [locationAt(from), ...alignment.filter(v => v[0] > from && v[0] < to).map(v => v.slice(1)), locationAt(to)];
+};
+function dataExtent() {
+  const rows = groups[state.mode], lo = Math.min(...rows.map(r => r.start)), hi = Math.max(...rows.map(r => r.end)), pad = Math.max(100, (hi - lo) * .04);
+  return [Math.max(mapExtent[0], lo - pad), Math.min(mapExtent[1], hi + pad)];
+}
+let visibleExtent = dataExtent();
+let map, geometry, pinsLayer, labelsLayer, baseLayer;
+function mapPadding() {
+  if (!isMobile()) return {paddingTopLeft:[40, 90], paddingBottomRight:[40, 90]};
+  const peek = $('side').getBoundingClientRect().height || 170;
+  return {paddingTopLeft:[24, 96], paddingBottomRight:[24, peek + 70]};
+}
+function swapBase() {
+  if (!map) return;
+  if (baseLayer) map.removeLayer(baseLayer);
+  const sat = state.base === 'satellite';
+  baseLayer = L.tileLayer(sat ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+    : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:19, maxNativeZoom:sat ? 19 : 17, attribution:sat ? 'Tiles © Esri, Maxar, Earthstar Geographics' : 'Tiles © Esri, HERE, Garmin, OpenStreetMap contributors'});
+  baseLayer.addTo(map);
+}
+function ensureMap() {
+  if (map || !window.L) return;
+  $('map').hidden = false; $('fallback').hidden = true;
+  map = L.map('map', {preferCanvas:true, zoomSnap:0.25, zoomDelta:0.5, wheelPxPerZoomLevel:90, scrollWheelZoom:true, touchZoom:true, bounceAtZoomLimits:false, zoomControl:!isMobile()});
+  map.createPane('ortho'); map.getPane('ortho').style.zIndex = 350;
+  if (!isMobile()) map.zoomControl.setPosition('bottomright');
+  geometry = L.layerGroup().addTo(map); labelsLayer = L.layerGroup().addTo(map); pinsLayer = L.layerGroup().addTo(map);
+  swapBase(); applyOrtho();
+  map.fitBounds(L.latLngBounds(fitLine(...visibleExtent)), {...mapPadding(), maxZoom:16.5});
+  map.on('zoomend moveend', drawMap);
+}
+function zoomTo(from, to) {
+  visibleExtent = [from, to];
+  if (map) map.fitBounds(L.latLngBounds(fitLine(from, to)), {...mapPadding(), maxZoom:16.5, animate:false});
+  drawMap();
+}
+function offsetPath(coords, side) {
+  const n = side === 'LT' ? -4 : 4, pts = coords.map(c => map.latLngToLayerPoint(c));
+  return pts.map((p, i) => {
+    const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)], len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return map.layerPointToLatLng(L.point(p.x + n * (b.y - a.y) / len, p.y - n * (b.x - a.x) / len));
+  });
+}
+function mapSegments(latest) {
+  if (state.layer !== ALL) return ['LT','RT'].flatMap(s => splitSegments(state.layer, s, latest, mapExtent));
+  return ['LT','RT'].flatMap(side => {
+    const lim = new Set(mapExtent);
+    for (const l of layers()) for (const p of splitSegments(l, side, latest, mapExtent)) { lim.add(p.from); lim.add(p.to); }
+    const stops = [...lim].sort((a,b) => a - b);
+    return stops.slice(0, -1).map((from, i) => ({side, from, to:stops[i + 1], kind:statusForSection(latest, side, from, stops[i + 1])}));
+  });
+}
+const activeRow = () => state.active ? groups[state.mode].find(r => r.key === state.active) || null : null;
+// พื้นที่ที่ต้องไฮไลต์: ช่วงที่กดบนแผนที่ หรือช่วงของรายการที่เลือก
+function highlightSpans() {
+  const a = activeRow();
+  if (a) return a.sides.map(side => ({side, from:a.start, to:a.end}));
+  return state.seg ? [state.seg] : [];
+}
+const pointsFor = rows => rows.map(row => ({row, loc:locationAt((row.start + row.end) / 2)})).filter(it => it.loc);
+function clusters(items, project) {
+  const sets = [];
+  for (const it of items) { const [x, y] = project(it.loc), f = sets.find(s => Math.hypot(x - s.x, y - s.y) < 60); if (f) f.items.push(it); else sets.push({x, y, loc:it.loc, items:[it]}); }
+  return sets;
+}
+/* v58 · หมุดรูปถ่าย: วงกลมรูปจริง + หางชี้ตรง STA · ขอบสีตามสถานะ · กลุ่มหลายครั้ง = รูปล่าสุด + ตัวเลข */
+function pinContent(set) {
+  const n = set.items.length, isActive = set.items.some(it => it.row.key === state.active);
+  const top = set.items.map(it => it.row).sort(byLatest)[0];
+  const node = build('span', 'photo-pin st-' + statusKey(top.status) + (isActive ? ' active' : '') + (top.pin ? '' : ' nophoto'));
+  const face = build('span', 'pp-face');
+  if (top.pin) { const img = build('img'); img.alt = ''; img.src = top.pin; face.append(img); } else face.append(build('span', 'ico ico-evid'));
+  node.append(face, build('span', 'pp-tail'));
+  if (n > 1) node.append(build('b', 'pp-n', String(n)));
+  return node;
+}
+function drawMap() {
+  const {latest, history} = progress();
+  if (!map) { renderFallback(latest, history); return; }
+  geometry.clearLayers(); pinsLayer.clearLayers(); labelsLayer.clearLayers();
+  const spans = highlightSpans(), focused = seg => spans.some(h => h.side === seg.side && h.from < seg.to && h.to > seg.from);
+  for (const h of spans) L.polyline(offsetPath(lineBetween(h.from, h.to), h.side), {color:'#f5c542', weight:26, opacity:1, interactive:false, lineCap:'round'}).addTo(geometry);
+  for (const seg of mapSegments(latest).sort((a,b) => Number(b.kind === 'empty') - Number(a.kind === 'empty'))) {
+    const path = offsetPath(lineBetween(seg.from, seg.to), seg.side), color = statusStyle[seg.kind].color;
+    const dim = spans.length && !focused(seg) ? .35 : 1;
+    if (seg.kind !== 'empty') L.polyline(path, {color:'#fff', weight:10, opacity:.9 * dim, interactive:false}).addTo(geometry);
+    const line = L.polyline(path, {color, weight:seg.kind === 'empty' ? 4 : 7, opacity:(seg.kind === 'empty' ? .75 : 1) * dim, dashArray:seg.kind === 'empty' ? '4 6' : null}).addTo(geometry);
+    L.polyline(path, {color:'#000', opacity:0, weight:22}).on('click', () => selectSegment(seg)).bindTooltip(seg.side + ' · ' + spanLabel(seg) + ' · ' + statusStyle[seg.kind].label, {sticky:true}).addTo(geometry);
+    line.on('click', () => selectSegment(seg));
+  }
+  // ป้าย STA ทุก 1 กม. (ข้ามป้ายที่ชิดกันเกินไป)
+  let last = null;
+  for (let s = Math.ceil(mapExtent[0] / 1000) * 1000; s <= mapExtent[1]; s += 1000) {
+    const ll = locationAt(s); if (!ll || !map.getBounds().contains(ll)) continue;
+    const p = map.latLngToContainerPoint(ll); if (last && Math.hypot(p.x - last.x, p.y - last.y) < 70) continue; last = p;
+    L.marker(ll, {icon:L.divIcon({html:'<span class="sta-label">' + sta(s).replace('.000','') + '</span>', className:'', iconSize:[0,0]}), interactive:false, keyboard:false}).addTo(labelsLayer);
+  }
+  if (!state.pins && !state.notes) return;
+  const pts = pointsFor(inWindow(history)).filter(it => map.getBounds().contains(it.loc));
+  for (const set of clusters(pts, ll => { const p = map.latLngToContainerPoint(ll); return [p.x, p.y]; })) {
+    if (state.pins) {
+      const label = set.items.length > 1 ? set.items.length + ' ครั้งที่รายงาน' : 'รายงาน ' + set.items[0].row.key;
+      const ps = isMobile() ? 48 : 44;
+      const m = L.marker(set.loc, {icon:L.divIcon({html:pinContent(set), className:'', iconSize:[ps, ps + 10], iconAnchor:[ps / 2, ps + 10]}), title:label, alt:label, zIndexOffset:300}).addTo(pinsLayer);
+      m.getElement().setAttribute('aria-label', label); m.on('click', () => openPin(set));
+    }
+    const notes = state.notes ? set.items.map(it => it.row).filter(hasNote) : [];
+    if (notes.length) {
+      const label = 'อ่าน ' + notes.length + ' หมายเหตุ';
+      const nm = L.marker(set.loc, {icon:L.divIcon({html:(() => { const e = build('span', 'map-comment'); e.append(build('span', 'ico ico-note'), document.createTextNode(String(notes.length))); return e; })(), className:'', iconSize:[35,24], iconAnchor:state.pins ? [17,48] : [17,12]}), title:label, alt:label, zIndexOffset:600}).addTo(pinsLayer);
+      nm.getElement().setAttribute('aria-label', label);
+      nm.on('click', () => { state.chip = 'notes'; selectSegment({side:notes[0].sides[0], from:Math.min(...notes.map(r => r.start)), to:Math.max(...notes.map(r => r.end))}, false); });
+    }
+  }
+}
+function renderFallback(latest, history) {
+  $('map').hidden = true;
+  const panel = $('fallback'); panel.hidden = false; panel.classList.toggle('satellite', state.base === 'satellite');
+  const w = panel.clientWidth, h = panel.clientHeight; if (!w || !h) return;
+  const canvas = build('canvas'); canvas.width = w * devicePixelRatio; canvas.height = h * devicePixelRatio;
+  const ctx = canvas.getContext('2d'); ctx.scale(devicePixelRatio, devicePixelRatio);
+  // v62 · รายการที่ STA อยู่นอกแนวถนน (เช่น กรอกจากฟอร์ม) ไม่ทำให้แผนที่สำรองพัง: ตัดช่วงให้อยู่ในแนวถนน
+  let [from, to] = visibleExtent.map(v => Math.min(mapExtent[1], Math.max(mapExtent[0], v)));
+  if (to <= from) [from, to] = mapExtent;
+  const [y1, x1] = locationAt(from), [y2, x2] = locationAt(to);
+  const scale = Math.min((w - 84) / Math.max(x2 - x1, .0001), (h - 200) / Math.max(y2 - y1, .0001));
+  const project = ([lat, lng]) => [w / 2 + (lng - (x1 + x2) / 2) * scale, h / 2 - (lat - (y1 + y2) / 2) * scale];
+  panel.replaceChildren(canvas);
+  const stroke = (lo, hi, off, color, width, dash) => { ctx.beginPath(); lineBetween(lo, hi).map(project).forEach(([x, y], i) => i ? ctx.lineTo(x, y + off) : ctx.moveTo(x, y + off)); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineCap = 'round'; ctx.stroke(); };
+  for (const hl of highlightSpans()) { const lo = Math.max(hl.from, from), hi = Math.min(hl.to, to); if (hi > lo) stroke(lo, hi, hl.side === 'LT' ? -5 : 5, '#f5c542', 18, []); }
+  for (const seg of mapSegments(latest)) {
+    const lo = Math.max(seg.from, from), hi = Math.min(seg.to, to); if (hi <= lo) continue;
+    const off = seg.side === 'LT' ? -5 : 5;
+    stroke(lo, hi, off, statusStyle[seg.kind].color, seg.kind === 'empty' ? 3 : 6, seg.kind === 'empty' ? [4,5] : []);
+    const [x, y] = project(locationAt((lo + hi) / 2));
+    const b = control('', () => selectSegment(seg), 'map-feature'); b.setAttribute('aria-label', seg.side + ' ' + spanLabel(seg) + ' ' + statusStyle[seg.kind].label);
+    b.style.left = x + 'px'; b.style.top = y + off + 'px'; panel.append(b);
+  }
+  const vis = pointsFor(inWindow(history)).filter(({row}) => (row.start + row.end) / 2 >= from && (row.start + row.end) / 2 <= to);
+  for (const set of clusters(vis, project)) {
+    if (!state.pins) continue;
+    const b = control('', () => openPin(set), set.items.length > 1 ? 'bubble' : 'map-pin');
+    b.replaceChildren(...pinContent(set).childNodes); b.style.left = set.x + 'px'; b.style.top = set.y + 'px';
+    b.setAttribute('aria-label', set.items.length > 1 ? set.items.length + ' ครั้งที่รายงาน' : 'รายงาน ' + set.items[0].row.key); panel.append(b);
+  }
+}
+function openPin(set) {
+  const rows = set.items.map(it => it.row).sort(byLatest);
+  if (rows.length === 1) { selectRow(rows[0].key); return; }
+  $('cluster-title').textContent = rows.length + ' ครั้งที่รายงานในจุดนี้';
+  $('cluster-list').replaceChildren(...rows.map(r => timelineItem(r, () => { $('cluster').close(); selectRow(r.key); })));
+  $('cluster').showModal();
+}
+// ---------- การเลือก: แผนที่ ↔ Timeline ----------
+function selectSegment(seg, resetChip = true) {
+  stopPlaying();
+  state.seg = {side:seg.side, from:seg.from, to:seg.to}; state.active = null;
+  if (resetChip && state.chip === 'notes') state.chip = 'all';
+  setSheet('half'); updateView(); $('side-body').scrollTop = 0;
+}
+function clearSegment() { state.seg = null; updateView(); }
+function selectRow(key, zoom = true) {
+  stopPlaying();
+  state.active = key; state.sectionSide = null;
+  const r = activeRow();
+  if (zoom && r) zoomTo(Math.max(mapExtent[0], r.start - 150), Math.min(mapExtent[1], r.end + 150));
+  setSheet('half'); updateView(); $('side-body').scrollTop = 0;
+}
+function closeCard() { state.active = null; updateView(); }
+function setSheet(s) { state.sheet = s; $('side').classList.toggle('half', s === 'half'); $('side').classList.toggle('full', s === 'full'); }
+// ---------- แถบสรุป ----------
+function renderSummary(latest, history) {
+  const win = inWindow(history), lat = latest.filter(layerMatch);
+  const done = lat.filter(r => statusKey(r.status) === 'done').length, doing = lat.filter(r => statusKey(r.status) === 'doing').length;
+  const pend = lat.filter(r => r.layer === PENDING).length, notes = win.filter(hasNote).length;
+  const items = [[lat.length, 'Report', ''], [win.length, 'ครั้งที่รายงานในช่วง', ''], [done, 'Report เสร็จสิ้น', ''], [doing, 'Report กำลังดำเนินงาน', ''], [notes, 'หมายเหตุในช่วง', ''], [pend, 'รอข้อมูลชั้นถนน', pend ? 'warn' : '']];
+  const strip = $('summary'); strip.replaceChildren();
+  for (const [v, l, c] of items) { const k = build('div', 'kpi ' + c); k.append(build('b', '', String(v)), build('span', '', l)); strip.append(k); }
+  const scope = build('div', 'scope'); scope.append(build('div', '', 'ช่วง ' + dateBE(state.start) + ' – ' + dateBE(state.day)), build('div', '', 'สถานะ = ครั้งล่าสุดของแต่ละ Report'));
+  strip.append(scope);
+  $('mobile-kpis').replaceChildren(...items.slice(0, 4).concat([items[5]]).map(([v, l]) => { const s = build('span'); s.append(build('b', '', String(v) + ' '), document.createTextNode(l)); return s; }));
+}
+function renderLegend() {
+  const kinds = ['done','doing','planned','empty'].concat(state.mode === 'demo' && state.layer === ALL ? ['partial'] : []);
+  $('legend').replaceChildren(...kinds.map(k => { const s = build('span'); s.append(build('i', 'swatch ' + k), document.createTextNode(statusStyle[k].label)); return s; }),
+    (() => { const s = build('span'); const i = build('i', 'swatch'); i.style.background = '#f5c542'; s.append(i, document.createTextNode('ช่วงที่เลือก')); return s; })());
+}
+// ---------- Activity Timeline ----------
+function statusPill(r) { return build('span', 'pill ' + statusKey(r.status), r.status); }
+function tile(label, value, sub, cls = '') {
+  const t = build('div', 'tile ' + cls); t.append(build('span', 'lbl', label), build('b', 'num', value)); if (sub) t.append(build('em', '', sub)); return t;
+}
+function timelineItem(r, onClick) {
+  const k = statusKey(r.status);
+  const b = control('', onClick, 'tl-item' + (r.key === state.active ? ' active' : '') + (k === 'doing' ? ' flag-doing' : ''));
+  if (k === 'doing') b.append(build('span', 'tl-flag', 'กำลังดำเนินงาน'));
+  if (r.unconfirmed) b.classList.add('is-uc');
+  const when = build('div', 'tl-when'); when.append(build('b', '', shortBE(r.day)), build('span', '', r.time ? r.time + ' น.' : '—'));
+  const tiles = build('div', 'tl-tiles');
+  tiles.append(tile('Report', r.id, 'ครั้ง ' + r.round), tile('STA · ' + r.sides.join('+'), sta(r.start), 'ถึง ' + sta(r.end), 'st-' + k));
+  const ev = build('div', 'tl-ev'); const th = build('span', 'tl-thumb'); const img = build('img'); img.alt = ''; const ex = r.fileId && evid.get(r.fileId), real = ex && ex.state === 'ok' && ex.items.length;
+  img.src = real ? ex.items[0].url : mockImage(r, true); if (r.fileId) img.dataset.evid = r.fileId;
+  th.append(img); ev.append(th, build('small', '', real ? 'รูปถ่าย' : r.fileId ? 'หลักฐาน' : 'ตัวอย่าง'));
+  const foot = build('div', 'tl-foot');
+  if (r.unconfirmed) foot.append(ucPill(r));
+  foot.append(build('span', 'work', r.work), build('span', 'dot ' + k, r.status), (r.layer === PENDING ? build('span', 'pill pending', r.layer) : build('span', 'tag', cleanLayer(r.layer))));
+  if (hasNote(r)) { const n = build('span', 'tl-note'); n.append(build('span', 'ico ico-note'), document.createTextNode(r.note.trim())); foot.append(n); }
+  b.append(when, tiles, ev, foot);
+  b.setAttribute('aria-label', 'รายงาน ' + r.id + ' ครั้ง ' + r.round + ' ' + dateBE(r.day) + ' ' + r.status + ' STA ' + spanLabel({from:r.start, to:r.end}));
+  return b;
+}
+function renderTimeline(latest, history) {
+  const body = $('side-body');
+  document.querySelectorAll('[data-chip]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.chip === state.chip)));
+  const sf = $('seg-filter');
+  sf.hidden = !state.seg || Boolean(state.active);
+  if (state.seg) {
+    sf.replaceChildren(build('span', '', 'กรองตามช่วง ' + spanLabel(state.seg) + ' · ' + state.seg.side), control('✕ ล้าง', clearSegment));
+  }
+  const lat = latest.filter(layerMatch), nDone = lat.filter(r => statusKey(r.status) === 'done').length;
+  const sc = build('b', 'num', String(nDone)); sc.append(build('small', '', ' / ' + lat.length));
+  $('score').replaceChildren(build('span', 'lbl', 'Report เสร็จสิ้น'), sc);
+  const carding = Boolean(state.active && activeRow());
+  $('chips').hidden = carding; $('mobile-kpis').classList.toggle('off', carding);
+  if (carding) { $('tl-count').textContent = ''; renderCard(latest, history); return; }
+  const rows = timelineRows(history);
+  $('tl-count').textContent = rows.length + ' รายการ';
+  body.replaceChildren();
+  if (!rows.length) { body.append(build('p', 'empty-state', state.seg ? 'ไม่มีรายการในช่วง STA นี้ตามตัวกรองที่เลือก' : 'ไม่มีรายการในช่วงวันที่ที่เลือก')); return; }
+  let lastDay = null;
+  for (const r of rows) {
+    if (r.day !== lastDay) { body.append(build('div', 'tl-day', dateBE(r.day))); lastDay = r.day; }
+    body.append(timelineItem(r, () => selectRow(r.key)));
+  }
+}
+function fmtQty(q) {
+  const n = Number(String(q).replace(/,/g, ''));
+  if (!isFinite(n)) return String(q);
+  return n.toLocaleString('th-TH', {maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2});
+}
+function cleanLayer(v) { return String(v || '').replace(/[:：]\s*$/, '').trim(); }
+function iconBtn(cls, text, fn, extra = '') { const b = control('', fn, extra); b.append(build('span', 'ico ' + cls), document.createTextNode(text)); b.firstChild.setAttribute('aria-hidden', 'true'); return b; }
+/* v58 · รูปหลักฐานอยู่บนสุดของการ์ด (ไม่ต้องเลื่อนลงไปหา) · แตะเพื่อเปิดดูทุกรูป */
+function evidHero(r) {
+  const box = control('', () => openStory(r), 'evid-hero');
+  const ex = r.fileId ? evidWant(r.fileId) : null, ph = ex && ex.state === 'ok' ? ex.items : [];
+  const img = build('img'); img.alt = '';
+  if (ph.length) { img.src = ph[0].url; box.append(img, build('span', 'evid-count', ph.length > 1 ? ph.length + ' รูป' : 'ดูรูปถ่าย')); box.setAttribute('aria-label', 'เปิดรูปถ่ายหลักฐาน ' + ph.length + ' รูป'); }
+  else if (ex && ex.state === 'loading') { if (r.pin) { img.src = r.pin; img.className = 'blur'; box.append(img); } box.append(build('span', 'evid-wait', 'กำลังโหลดรูปถ่าย…')); box.setAttribute('aria-label', 'กำลังโหลดรูปถ่ายหลักฐาน'); }
+  else { box.classList.add('empty'); box.append(build('span', 'ico ico-evid'), build('span', '', !ex ? 'ภาพหลักฐานตัวอย่าง' : ex.state === 'none' ? (ex.msg || 'ไม่มีรูปถ่ายแนบใน PDF นี้') : 'ดึงรูปไม่สำเร็จ · แตะเพื่อลองใหม่')); box.setAttribute('aria-label', 'เปิดหลักฐาน'); }
+  return box;
+}
+function renderCard(latest, history) {
+  const r = activeRow(), body = $('side-body');
+  const card = build('article', 'card');
+  const head = build('div', 'card-head'); const ht = build('div');
+  const h3 = build('h3', 'num', r.id); h3.append(build('small', '', 'ครั้งที่ ' + r.round));
+  ht.append(build('span', 'lbl', 'Report'), h3, build('p', '', r.work));
+  const hr = build('div', 'card-head-r'); if (r.unconfirmed) hr.append(ucPill(r)); hr.append(statusPill(r));
+  const x = control('', closeCard, 'card-close'); x.setAttribute('aria-label', 'ปิด กลับไปรายการ (Esc)'); x.title = 'กลับไปรายการ (Esc)'; x.append(build('span', 'ico ico-x'));
+  hr.append(x); head.append(ht, hr);
+  const cb = build('div', 'card-body');
+  cb.append(evidHero(r));
+  const tl = build('div', 'tiles');
+  const qtyTile = () => {
+    if (!r.qty) { const t = tile('ปริมาณ', 'ไม่มีข้อมูล', ''); t.classList.add('na'); return t; }
+    const t = tile('ปริมาณ (ระดับ Report)', fmtQty(r.qty), 'ไม่รวมข้ามครั้ง');
+    if (r.unit) t.querySelector('b').append(build('span', 'unit', r.unit));
+    t.title = 'ค่าเดิมใน Report: ' + r.qty + (r.unit ? ' ' + r.unit : '');
+    return t;
+  };
+  const sideTile = r.sides.length ? tile('ฝั่งถนน', r.sides.join(' + '), r.side && r.side !== r.sides.join('+') ? r.side : '') : (() => { const t = tile('ฝั่งถนน', 'ไม่ระบุ', ''); t.classList.add('na'); return t; })();
+  tl.append(tile('วันที่รายงาน', shortBE(r.day) + ' ' + (new Date(r.day * msDay).getUTCFullYear() + 543), r.time ? 'เวลา ' + r.time + ' น.' : ''),
+    tile('ช่วง STA', sta(r.start) + ' – ' + sta(r.end), 'ยาว ' + Math.round(r.end - r.start).toLocaleString('th-TH') + ' ม.', 'st-' + statusKey(r.status)),
+    sideTile, qtyTile());
+  cb.append(tl);
+  const dl = build('dl', 'facts');
+  const fact = (k, v) => { dl.append(build('dt', '', k)); const dd = build('dd'); if (typeof v === 'string') dd.textContent = v; else dd.append(v); dl.append(dd); };
+  fact('ชั้นถนน', r.layer === PENDING ? build('span', 'pill pending', r.layer) : build('span', 'tag', cleanLayer(r.layer)));
+  fact('ประเภทงาน', r.type);
+  fact('ผู้รายงาน', r.author || 'ไม่ระบุ');
+  if (r.page) fact('หน้าที่มา', 'หน้า ' + r.page + ' ของ PDF Report ' + r.id);
+  cb.append(dl);
+  if (hasNote(r)) { const n = build('div', 'note-box'); n.append(build('b', '', 'หมายเหตุ: '), document.createTextNode(r.note.trim())); cb.append(n); }
+  const loc = build('p', 'card-note'); const li = build('span', 'ico ico-pin'); li.setAttribute('aria-hidden', 'true');
+  loc.append(li, document.createTextNode(SAMPLE_ALIGN ? 'ตำแหน่งบนแผนที่ประมาณจากกึ่งกลาง STA (แนวถนนตัวอย่าง)' : 'ตำแหน่งบนแผนที่ประมาณจากกึ่งกลาง STA บนแนวถนนจริง'));
+  cb.append(loc);
+  const acts = build('div', 'actions card-dock');
+  acts.append(iconBtn('ico-layers', 'ภาพตัดชั้นถนน', () => openSection(r)), iconBtn('ico-evid', 'หลักฐานครั้งนี้', () => openStory(r), 'primary'));
+  const rounds = history.filter(x => x.id === r.id).sort((a,b) => -byLatest(a,b));
+  if (rounds.length > 1) {
+    const box = build('div', 'rounds'); box.append(build('b', '', 'ทุกครั้งที่รายงานของ Report นี้ (' + rounds.length + ')'));
+    for (const x of rounds) {
+      const b = control('', () => selectRow(x.key, false), 'round'); b.setAttribute('aria-current', String(x.key === r.key));
+      b.append(build('span', '', 'ครั้ง ' + x.round + ' · ' + dateBE(x.day)), statusPill(x)); box.append(b);
+    }
+    cb.append(box);
+  }
+  card.append(head, cb);
+  body.replaceChildren(card, acts);
+}
+// ---------- ภาพตัดชั้นถนน ----------
+const SECTION = {x:130, y:119, face:489, dx:112, dy:-72, thick:[30,41,54,61,59],
+  mats:[['#373c3e','asphalt'],['#7a8382','gravel'],['#9b9182','gravel'],['#a47d57','gravel'],['#805e41','earth']]};
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function drawSection(canvas, kinds) {
+  const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, {x, y, face, dx, dy, thick, mats} = SECTION;
+  let seed = 6153; const rand = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return seed / 4294967296; };
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#dfebe4'); g.addColorStop(1, '#f1eadf'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#65706736'; ctx.beginPath(); ctx.ellipse(488, 362, 305, 47, -.05, 0, Math.PI * 2); ctx.fill();
+  const poly = pts => { ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
+  function material(pts, base, kind, shadow) {
+    ctx.save(); poly(pts); ctx.clip(); ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    for (let i = 0; i < 1400; i++) {
+      const px = x0 + rand() * (x1 - x0), py = y0 + rand() * (y1 - y0), s = kind === 'gravel' ? 2 + rand() * 6 : kind === 'earth' ? .8 + rand() * 3 : .55 + rand() * 1.6;
+      ctx.fillStyle = rand() > .54 ? 'rgba(245,241,220,.29)' : 'rgba(27,23,17,.30)'; ctx.beginPath(); ctx.ellipse(px, py, s, s * .65, rand() * 3, 0, Math.PI * 2); ctx.fill();
+    }
+    if (shadow) { ctx.fillStyle = '#14211c55'; ctx.fillRect(0, 0, w, h); }
+    ctx.restore();
+  }
+  function tint(pts, kind) {
+    ctx.save(); poly(pts); ctx.clip();
+    if (kind === 'empty') {
+      ctx.fillStyle = 'rgba(232,236,231,.66)'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = 'rgba(120,138,128,.45)'; ctx.lineWidth = 1.5;
+      for (let i = -h; i < w; i += 11) { ctx.beginPath(); ctx.moveTo(i, h); ctx.lineTo(i + h, 0); ctx.stroke(); }
+    } else { ctx.fillStyle = hexA(statusStyle[kind].color, .55); ctx.fillRect(0, 0, w, h); }
+    ctx.restore(); poly(pts); ctx.strokeStyle = '#1a221d40'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  const roof = [[x, y], [x + dx, y + dy], [x + face + dx, y + dy], [x + face, y]];
+  material(roof, '#4d5456', 'asphalt', false);
+  ctx.save(); poly(roof); ctx.clip(); ctx.strokeStyle = '#f6f1d5'; ctx.lineWidth = 2.5; ctx.setLineDash([30, 18]); ctx.beginPath(); ctx.moveTo(x + 53, y + dy / 2); ctx.lineTo(x + face + 58, y + dy / 2); ctx.stroke(); ctx.restore();
+  tint(roof, kinds[0]);
+  let at = y;
+  thick.forEach((t, i) => {
+    const side = [[x + face, at], [x + face + dx, at + dy], [x + face + dx, at + t + dy], [x + face, at + t]], front = [[x, at], [x + face, at], [x + face, at + t], [x, at + t]];
+    material(side, mats[i][0], mats[i][1], true); material(front, mats[i][0], mats[i][1], false); tint(side, kinds[i]); tint(front, kinds[i]);
+    const cy = at + t / 2;
+    ctx.strokeStyle = '#fffdf1be'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(93, cy); ctx.lineTo(156, cy); ctx.stroke();
+    ctx.fillStyle = statusStyle[kinds[i]].color; ctx.beginPath(); ctx.arc(72, cy, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), 72, cy);
+    at += t;
+  });
+}
+let sectionRow = null;
+function openSection(r) { sectionRow = r; state.sectionSide = r.sides[0]; renderSection(); if (!$('section-dialog').open) $('section-dialog').showModal(); }
+function renderSection() {
+  const r = sectionRow, {latest} = progress(), zone = {from:r.start, to:r.end, side:state.sectionSide};
+  $('section-title').textContent = 'ภาพตัดชั้นถนน · STA ' + spanLabel(zone);
+  const card = build('section', 'section-card'), head = build('div', 'section-head'), main = build('div');
+  main.append(build('h3', '', sideLabels[zone.side]), build('p', 'section-muted', 'สถานะสะสมถึง ' + dateBE(state.day) + (state.mode === 'demo' ? ' · ข้อมูลจำลอง' : '')));
+  const sides = build('div', 'side-choice');
+  for (const s of r.sides) { const b = control(s, () => { state.sectionSide = s; renderSection(); }); b.setAttribute('aria-pressed', String(s === zone.side)); b.setAttribute('aria-label', sideLabels[s]); sides.append(b); }
+  head.append(main, sides);
+  const order = [...demoLayers].reverse();
+  const data = order.map(l => state.mode === 'demo' ? layerStatus(l, zone, latest) : {kind:'empty', parts:[]});
+  const canvas = build('canvas', 'section-visual'); canvas.width = 800; canvas.height = 400; canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', 'ภาพตัดชั้นถนน: ' + order.map((l, i) => (i + 1) + ' ' + l + ' ' + statusStyle[data[i].kind].label).join(', '));
+  drawSection(canvas, data.map(d => d.kind));
+  const legend = build('div', 'section-legend');
+  for (const k of [...new Set(data.map(d => d.kind))]) { const s = build('span'); s.append(build('i', 'swatch ' + k), document.createTextNode(statusStyle[k].label)); legend.append(s); }
+  legend.append(build('span', '', '· ภาพประกอบ ไม่อิงสเกลความหนา'));
+  card.append(head, canvas, legend);
+  if (state.mode === 'reports') {
+    const n = build('div', 'section-notice', 'รายงานนี้อยู่ใน "' + PENDING + '" ทุกชั้นจึงแสดงเป็น "ไม่มีข้อมูล" · ชื่อและลำดับชั้นในภาพเป็นตัวอย่าง ระบบจริงจะใช้ลำดับจากการตั้งค่ากลุ่มเดิม');
+    n.append(control('ดูตัวอย่างสถานะแต่ละชั้น (ข้อมูลจำลอง)', () => { $('section-dialog').close(); changeSource('demo'); const d = groups.demo.find(x => x.id === 'DEMO-05'); selectRow(d.key); openSection(d); }));
+    card.append(n);
+  }
+  const list = build('div', 'section-layers');
+  order.forEach((l, i) => {
+    const d = data[i], item = build('div', 'section-layer'), num = build('span', 'layer-number', String(i + 1)); num.style.background = statusStyle[d.kind].color;
+    item.append(num, build('strong', '', l), build('span', 'layer-state', statusStyle[d.kind].label));
+    if (d.parts.length) { const t = build('span', 'layer-meter'); for (const p of d.parts) { const m = build('i', p.kind); m.style.flexGrow = String(p.to - p.from); m.title = spanLabel(p) + ' · ' + statusStyle[p.kind].label; t.append(m); } item.append(t); }
+    list.append(item);
+  });
+  card.append(list);
+  $('section-body').replaceChildren(card);
+}
+// ---------- หลักฐาน (สตอรี่ ไม่เลื่อนเอง ตามข้อ 10ข) ----------
+const imageCache = new Map();
+function mockImage(row, thumb = false) {
+  const key = row.key + thumb; if (imageCache.has(key)) return imageCache.get(key);
+  const c = document.createElement('canvas'); c.width = thumb ? 76 : 540; c.height = thumb ? 76 : 620;
+  const ctx = c.getContext('2d'), w = c.width, h = c.height;
+  ctx.fillStyle = '#f4f0e5'; ctx.fillRect(0, 0, w, h);
+  const top = thumb ? 0 : 122, bottom = thumb ? h : 405;
+  ctx.fillStyle = ['#778773','#819481','#526c64','#9a9680'][Number(row.round) % 4]; ctx.fillRect(0, top, w, bottom - top);
+  ctx.beginPath(); ctx.moveTo(0, bottom); ctx.lineTo(w * .46, top + 8); ctx.lineTo(w * .58, top + 8); ctx.lineTo(w, bottom); ctx.fillStyle = '#383f40'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(w * .5, bottom); ctx.lineTo(w * .516, top + 8); ctx.strokeStyle = '#eadabb'; ctx.lineWidth = thumb ? 2 : 4; ctx.setLineDash(thumb ? [7,6] : [22,14]); ctx.stroke(); ctx.setLineDash([]);
+  if (!thumb) {
+    ctx.fillStyle = '#0062D9'; ctx.fillRect(24, 23, 492, 5);
+    ctx.fillStyle = '#182521'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('LINE × SUPERVISION', 24, 72);
+    ctx.font = '17px sans-serif'; ctx.fillText('REPORT ' + row.id + '  /  ' + row.round + '   •   ' + dateBE(row.day) + (row.page ? '   •   p.' + row.page : ''), 24, 101);
+    ctx.font = 'bold 24px sans-serif'; ctx.fillText(sta(row.start) + ' – ' + sta(row.end), 24, 459);
+    ctx.fillStyle = '#76837c'; for (let i = 0; i < 3; i++) ctx.fillRect(24, 478 + i * 13, 360 - i * 55, 3);
+    ctx.fillStyle = '#fbefd9'; ctx.fillRect(24, 541, 492, 53); ctx.fillStyle = '#7a4206'; ctx.font = 'bold 19px sans-serif'; ctx.fillText('SAMPLE EVIDENCE · SIMULATED PDF PAGE', 36, 574);
+  }
+  const url = c.toDataURL('image/png'); imageCache.set(key, url); return url;
+}
+let storyRows = [], storyIndex = 0, storyPhoto = 0, swipeStart;
+function openStory(r) {
+  stopPlaying();
+  storyRows = progress().history.filter(x => x.id === r.id).sort((a,b) => -byLatest(a,b));
+  storyIndex = Math.max(0, storyRows.findIndex(x => x.key === r.key)); storyPhoto = 0;
+  renderStory(); if (!$('story').open) $('story').showModal(); $('story-close').focus();
+}
+function noPhotoImage(r, text) {
+  const key = (r.fileId || 'x') + '|none|' + text; if (imageCache.has(key)) return imageCache.get(key);
+  const c = document.createElement('canvas'); c.width = 540; c.height = 400; const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1d2a26'; ctx.fillRect(0, 0, 540, 400); ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.strokeRect(150, 110, 240, 150); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(175, 240); ctx.lineTo(240, 170); ctx.lineTo(290, 220); ctx.lineTo(320, 195); ctx.lineTo(365, 240); ctx.strokeStyle = '#ffffff70'; ctx.stroke();
+  ctx.fillStyle = '#d3e4dc'; ctx.font = '600 19px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(text, 270, 310);
+  const url = c.toDataURL('image/png'); imageCache.set(key, url); return url;
+}
+function storyPhotos(r) { const ex = r && r.fileId ? evidWant(r.fileId) : null; return ex && ex.state === 'ok' ? ex.items : []; }
+function renderStory() {
+  const r = storyRows[storyIndex], ex = r.fileId ? evidWant(r.fileId) : null, photos = storyPhotos(r);
+  if (storyPhoto >= photos.length) storyPhoto = Math.max(0, photos.length - 1);
+  const ph = photos[storyPhoto], wait = ex && ex.state === 'loading';
+  $('story-wait').hidden = !wait; $('story-wait-text').textContent = wait ? ex.msg || 'กำลังดึงรูปถ่ายจาก PDF…' : '';
+  const img = $('story-image'); img.hidden = wait;
+  img.src = ph ? ph.url : !ex ? mockImage(r) : ex.state === 'none' ? noPhotoImage(r, ex.msg || 'ไม่มีรูปถ่ายแนบใน PDF นี้') : ex.state === 'error' ? noPhotoImage(r, 'ดึงรูปไม่สำเร็จ · ลองเปิดใหม่อีกครั้ง') : '';
+  img.alt = ph ? 'รูปถ่ายจาก PDF Report ' + r.id + ' หน้า ' + ph.page : 'ภาพหลักฐาน';
+  const badge = $('story-badge'); badge.classList.toggle('real', Boolean(ex));
+  badge.textContent = !ex ? 'หลักฐานตัวอย่าง · หน้า PDF จำลอง' : ph ? (isFormEv(r.fileId) ? 'รูปจากหน้างาน · รูป ' : 'รูปถ่ายจาก PDF · รูป ') + (storyPhoto + 1) + '/' + photos.length + (ph.thumb ? ' · กำลังโหลดภาพคมชัด' : '') : 'รูปถ่ายจาก PDF';
+  // แถบด้านบน: รูปของครั้งนี้ (ถ้ามีหลายรูป) · ไม่งั้นนับตามครั้งที่รายงาน
+  const segs = photos.length > 1 ? photos.map((_, i) => i <= storyPhoto) : storyRows.map((_, i) => i <= storyIndex);
+  $('story-progress').replaceChildren(...segs.map(on => build('i', on ? 'on' : '')));
+  $('story-progress').setAttribute('aria-label', photos.length > 1 ? 'รูป ' + (storyPhoto + 1) + ' จาก ' + photos.length : (storyIndex + 1) + ' จาก ' + storyRows.length);
+  const src = !ex ? (SAMPLE_ALIGN ? 'ภาพหน้า PDF และตำแหน่งเป็นตัวอย่าง · ตำแหน่งประมาณจาก STA' : 'ภาพหน้า PDF เป็นตัวอย่าง · ตำแหน่งประมาณจาก STA บนแนวถนนจริง')
+    : (ph ? 'รูปถ่ายจาก PDF หน้า ' + ph.page + ' · ' : '') + 'ครั้ง ' + (storyIndex + 1) + '/' + storyRows.length + ' ของ Report นี้ · ' + (SAMPLE_ALIGN ? 'ตำแหน่งประมาณจาก STA (แนวถนนตัวอย่าง)' : 'ตำแหน่งประมาณจาก STA บนแนวถนนจริง');
+  $('story-caption').replaceChildren(build('div', 'meta', dateBE(r.day) + (r.time ? ' ' + r.time + ' น.' : '') + ' · Report ' + r.id + ' · ครั้ง ' + r.round + (r.page ? ' · หน้าที่มา น.' + r.page : '')),
+    build('h3', '', r.work), build('p', '', 'STA ' + spanLabel({from:r.start, to:r.end}) + ' · ' + r.sides.join('+') + ' · ' + r.status),
+    build('p', '', hasNote(r) ? 'หมายเหตุ: ' + r.note.trim() : 'ไม่มีหมายเหตุ'), build('p', 'meta', src));
+  $('story-prev').disabled = storyIndex === 0 && storyPhoto === 0;
+  $('story-next').disabled = storyIndex === storyRows.length - 1 && storyPhoto >= photos.length - 1;
+}
+function stepStory(s) {
+  const photos = storyPhotos(storyRows[storyIndex]), p = storyPhoto + s;
+  if (p >= 0 && p < photos.length) { storyPhoto = p; renderStory(); return; }
+  const n = storyIndex + s; if (n < 0 || n >= storyRows.length) return;
+  storyIndex = n; storyPhoto = s < 0 ? 999 : 0; renderStory();
+}
+// ---------- รวม ----------
+function updateView() {
+  const {latest, history} = progress();
+  if (state.active && !history.some(r => r.key === state.active)) state.active = null;
+  syncDates();
+  for (const [id, on] of [['show-pins', state.pins], ['show-notes', state.notes], ['street', state.base === 'street'], ['satellite', state.base === 'satellite']]) $(id).setAttribute('aria-pressed', String(on));
+  $('map-banner').textContent = state.mode === 'demo' ? 'ข้อมูลจำลองทั้งหมด (ทดสอบชั้นถนน)' : SAMPLE_ALIGN ? 'ข้อมูลจาก OCR · แนวถนน ตำแหน่ง และหลักฐาน ยังเป็นตัวอย่าง'
+    : 'ข้อมูลจาก OCR · แนวถนนจริง (' + (CTX.alignInfo && CTX.alignInfo.source || 'Master Data') + ')' + (CTX.alignInfo && CTX.alignInfo.confirmed ? '' : ' · ทิศ STA ยังไม่ยืนยัน') + ' · ภาพหลักฐานเป็นตัวอย่าง';
+  renderLegend(); renderSummary(latest, history);
+  ensureMap(); drawMap();
+  renderTimeline(latest, history);
+}
+function changeSource(mode) {
+  state.mode = mode; state.layer = ALL; state.seg = null; state.active = null; state.chip = 'all';
+  $('source').value = mode; sourceOptions(); zoomTo(...dataExtent()); updateView();
+}
+function setPlay(on) { $('play').replaceChildren(Object.assign(build('span', 'ico ' + (on ? 'ico-pause' : 'ico-play')), {ariaHidden:'true'}), document.createTextNode(on ? 'หยุด' : 'เล่น')); }
+function stopPlaying() { clearInterval(state.play); state.play = null; setPlay(false); }
+function shiftDay(s) { state.day = Math.max(state.start, Math.min(state.end, state.day + s)); updateView(); }
+function clickPlay() {   // ความเร็วเดิม วันละ 0.85 วินาที (ข้อ 11ค)
+  if (state.play) { stopPlaying(); return; }
+  if (state.day === state.end) { state.day = state.start; updateView(); }
+  setPlay(true);
+  state.play = setInterval(() => { shiftDay(1); if (state.day === state.end) stopPlaying(); }, 850);
+}
+let toastTimer;
+function toast(m) { clearTimeout(toastTimer); $('toast').textContent = m; $('toast').hidden = false; toastTimer = setTimeout(() => $('toast').hidden = true, 2600); }
+function layoutVars() { document.documentElement.style.setProperty('--tb', isMobile() ? '0px' : $('toolbar').offsetHeight + 'px'); }
+$('start-btn').onclick = e => { e.stopPropagation(); openCal('start'); };
+$('end-btn').onclick = e => { e.stopPropagation(); openCal('end'); };
+$('cal').addEventListener('click', e => e.stopPropagation());
+document.addEventListener('click', () => closeCal(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.cal) closeCal(); else if (e.key === 'Escape' && state.active && !document.querySelector('dialog[open]') && $('ortho-panel').hidden) closeCard(); });
+document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => applyPreset(b.dataset.preset));
+document.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { state.chip = b.dataset.chip; state.active = null; updateView(); });
+$('day').addEventListener('input', () => { stopPlaying(); state.day = state.start + Number($('day').value); updateView(); });
+$('prev').onclick = () => { stopPlaying(); shiftDay(-1); };
+$('next').onclick = () => { stopPlaying(); shiftDay(1); };
+$('play').onclick = clickPlay;
+$('source').onchange = () => changeSource($('source').value);
+for (const id of ['work-type','work-detail']) $(id).onchange = () => { state.active = null; updateView(); };
+$('layer').onchange = () => { state.layer = $('layer').value; state.active = null; updateView(); };
+for (const id of ['work-type','work-detail','layer']) $(id).addEventListener('change', tbMark);
+$('tb-reset').onclick = () => { $('work-type').value = ''; $('work-detail').value = ''; $('layer').value = ALL; state.layer = ALL; state.active = null; updateView(); tbMark(); };
+$('show-pins').onclick = () => { state.pins = !state.pins; updateView(); };
+$('show-notes').onclick = () => { state.notes = !state.notes; updateView(); };
+for (const id of ['street','satellite']) $(id).onclick = () => { if (state.base === id) return; state.base = id; swapBase(); updateView(); };
+$('fit').onclick = () => zoomTo(...dataExtent());
+$('open-filters').onclick = () => $('toolbar').classList.add('open');
+$('close-filters').onclick = () => $('toolbar').classList.remove('open');
+$('sheet-handle').onclick = () => setSheet(state.sheet === 'peek' ? 'half' : state.sheet === 'half' ? 'full' : 'peek');
+let sheetY = null;
+$('sheet-handle').addEventListener('touchstart', e => { sheetY = e.changedTouches[0].clientY; }, {passive:true});
+$('sheet-handle').addEventListener('touchend', e => {
+  if (sheetY === null) return; const dy = e.changedTouches[0].clientY - sheetY; sheetY = null;
+  if (Math.abs(dy) < 30) return; e.preventDefault();
+  const order = ['peek','half','full'], i = order.indexOf(state.sheet); setSheet(order[Math.max(0, Math.min(2, i + (dy < 0 ? 1 : -1)))]);
+});
+$('refresh').onclick = () => toParent({type:'refresh', code:CTX.project});
+$('story-close').onclick = () => $('story').close();
+$('story-prev').onclick = () => stepStory(-1);
+$('story-next').onclick = () => stepStory(1);
+$('story').addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); stepStory(e.key === 'ArrowLeft' ? -1 : 1); } });
+let suppressUntil = 0;
+$('story-frame').addEventListener('touchstart', e => { swipeStart = e.changedTouches[0].clientX; }, {passive:true});
+$('story-frame').addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - swipeStart; if (Math.abs(dx) > 42) { suppressUntil = Date.now() + 450; stepStory(dx < 0 ? 1 : -1); } }, {passive:true});
+$('story-frame').addEventListener('click', e => { if (Date.now() < suppressUntil && e.target.closest('.story-nav')) e.stopPropagation(); }, true);
+window.addEventListener('resize', () => { layoutVars(); if (map) map.invalidateSize(); else drawMap(); });
+window.addEventListener('DOMContentLoaded', () => { if (window.L && !map) { layoutVars(); updateView(); } });
+
+// ---------- ภาพจาก QGIS / โดรน (รุ่น 5) ----------
+const GEOTIFF_URL = 'https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js';
+const CRS_DEFS = {
+  32647:'+proj=utm +zone=47 +datum=WGS84 +units=m +no_defs', 32648:'+proj=utm +zone=48 +datum=WGS84 +units=m +no_defs',
+  24047:'+proj=utm +zone=47 +a=6377276.345 +rf=300.8017 +towgs84=210,814,289,0,0,0,0 +units=m +no_defs',
+  24048:'+proj=utm +zone=48 +a=6377276.345 +rf=300.8017 +towgs84=210,814,289,0,0,0,0 +units=m +no_defs',
+  3857:'+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +no_defs', 4326:'+proj=longlat +datum=WGS84 +no_defs'
+};
+const orthos = [];
+let orthoLayer = null;
+state.ortho = null; state.orthoOpacity = .9;
+const loaded = {};
+function loadScript(url) {
+  if (!loaded[url]) loaded[url] = new Promise((ok, fail) => { const s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = () => fail(new Error('โหลดไลบรารีไม่ได้: ' + url)); document.head.append(s); });
+  return loaded[url];
+}
+function toLatLng(epsg, x, y) {
+  if (+epsg === 4326) return [y, x];
+  if (!window.proj4) throw new Error('ยังโหลดตัวแปลงพิกัด (proj4) ไม่ได้ ตรวจการเชื่อมต่ออินเทอร์เน็ต');
+  const def = CRS_DEFS[epsg]; if (!def) throw new Error('ยังไม่รองรับระบบพิกัด EPSG:' + epsg + ' กรุณาเลือกระบบพิกัดเอง');
+  const [lng, lat] = proj4(def, CRS_DEFS[4326], [x, y]); return [lat, lng];
+}
+function cornersToBounds(epsg, pts) {
+  const ll = pts.map(([x, y]) => toLatLng(epsg, x, y));
+  const lats = ll.map(p => p[0]), lngs = ll.map(p => p[1]);
+  if (lats.concat(lngs).some(v => !isFinite(v)) || Math.max(...lats.map(Math.abs)) > 90) throw new Error('แปลงพิกัดไม่ได้ ตรวจระบบพิกัดของภาพ');
+  return [[Math.min(...lats), Math.min(...lngs)], [Math.max(...lats), Math.max(...lngs)]];
+}
+function guessEpsg(x, y) {
+  if (Math.abs(x) <= 180 && Math.abs(y) <= 90) return 4326;
+  if (Math.abs(x) > 1e6) return 3857;
+  return 32647;   // พิกัดแบบ UTM ในพื้นที่ไทยส่วนใหญ่อยู่โซน 47
+}
+function epsgFromAux(text) {
+  const codes = [...text.matchAll(/AUTHORITY\["EPSG","?(\d+)"?\]|"EPSG",\s*(\d+)\]|EPSG:(\d+)/g)].map(m => +(m[1] || m[2] || m[3]));
+  return codes.reverse().find(c => CRS_DEFS[c]) || null;
+}
+function dateFromName(name) {
+  const m = name.match(/(25\d{2}|20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])/);
+  if (!m) return '';
+  const y = +m[1] > 2400 ? +m[1] : +m[1] + 543; return m[3] + '/' + m[2] + '/' + y;
+}
+function parseBE(text) {
+  const m = String(text).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (!m) return null;
+  const y = +m[3] > 2400 ? +m[3] - 543 : +m[3], v = Date.UTC(y, +m[2] - 1, +m[1]) / msDay;
+  return isFinite(v) ? v : null;
+}
+function setOrthoStatus(msg, kind = '') { const p = $('ortho-status'); p.textContent = msg; p.className = 'op-status ' + kind; }
+async function readGeoTiff(file, crsChoice) {
+  await loadScript(GEOTIFF_URL);
+  const tiff = await GeoTIFF.fromArrayBuffer(await file.arrayBuffer()), img = await tiff.getImage();
+  const keys = img.getGeoKeys() || {}, w = img.getWidth(), h = img.getHeight();
+  const epsg = crsChoice !== 'auto' ? +crsChoice : (keys.ProjectedCSTypeGeoKey || keys.GeographicTypeGeoKey || null);
+  const [x0, y0, x1, y1] = img.getBoundingBox();
+  const code = epsg && epsg !== 32767 ? epsg : guessEpsg(x0, y0);
+  const k = Math.min(1, 4096 / Math.max(w, h)), tw = Math.max(1, Math.round(w * k)), th = Math.max(1, Math.round(h * k));
+  const rgb = await img.readRGB({width:tw, height:th, interleave:true, enableAlpha:true, resampleMethod:'bilinear'});
+  const ch = Math.round(rgb.length / (tw * th)), nodata = img.getGDALNoData();
+  const c = document.createElement('canvas'); c.width = tw; c.height = th;
+  const ctx = c.getContext('2d'), data = ctx.createImageData(tw, th);
+  for (let i = 0, j = 0; i < tw * th; i++, j += ch) {
+    const r = rgb[j], g = rgb[j + 1], b = rgb[j + 2];
+    let a = ch === 4 ? rgb[j + 3] : 255;
+    if (ch === 3 && nodata !== null && r === nodata && g === nodata && b === nodata) a = 0;
+    data.data.set([r, g, b, a], i * 4);
+  }
+  ctx.putImageData(data, 0, 0);
+  return {url:c.toDataURL('image/png'), bounds:cornersToBounds(code, [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]), epsg:code, guessed:!epsg};
+}
+async function readWorldImage(imgFile, worldFile, auxFile, crsChoice) {
+  const nums = (await worldFile.text()).trim().split(/\s+/).map(Number);
+  if (nums.length < 6 || nums.some(n => !isFinite(n))) throw new Error('ไฟล์พิกัด ' + worldFile.name + ' ไม่ถูกต้อง');
+  const [A, D, B, E, C, F] = nums;
+  const url = URL.createObjectURL(imgFile);
+  const im = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error('เปิดภาพ ' + imgFile.name + ' ไม่ได้')); i.src = url; });
+  const w = im.naturalWidth, h = im.naturalHeight, at = (col, row) => [A * col + B * row + C, D * col + E * row + F];
+  let epsg = crsChoice !== 'auto' ? +crsChoice : (auxFile ? epsgFromAux(await auxFile.text()) : null);
+  const guessed = !epsg; if (!epsg) epsg = guessEpsg(C, F);
+  return {url, bounds:cornersToBounds(epsg, [at(-.5, -.5), at(w - .5, -.5), at(-.5, h - .5), at(w - .5, h - .5)]), epsg, guessed};
+}
+async function addOrthoFromForm() {
+  const files = [...$('ortho-files').files];
+  if (!files.length) { setOrthoStatus('กรุณาเลือกไฟล์ภาพก่อน', 'err'); return; }
+  const day = parseBE($('ortho-date').value);
+  if (day === null) { setOrthoStatus('กรุณาใส่วันที่บินแบบ วว/ดด/ปปปป เช่น 28/09/2569', 'err'); return; }
+  const ext = f => f.name.toLowerCase().split('.').pop(), base = f => f.name.replace(/\.[^.]+(\.xml)?$/i, '').replace(/\.(png|jpe?g|tiff?)$/i, '').toLowerCase();
+  const tif = files.find(f => ['tif','tiff'].includes(ext(f)));
+  const img = files.find(f => ['png','jpg','jpeg'].includes(ext(f)));
+  const world = files.find(f => ['pgw','jgw','tfw','wld'].includes(ext(f)) && (!img || base(f) === base(img))) || files.find(f => ['pgw','jgw','tfw','wld'].includes(ext(f)));
+  const aux = files.find(f => /\.aux\.xml$/i.test(f.name));
+  const crs = $('ortho-crs').value;
+  setOrthoStatus('กำลังอ่านภาพ…');
+  $('ortho-add-btn').disabled = true;
+  try {
+    let res, name;
+    if (tif) { res = await readGeoTiff(tif, crs); name = tif.name; }
+    else if (img && world) { res = await readWorldImage(img, world, aux, crs); name = img.name; }
+    else if (img) throw new Error('ภาพ PNG/JPG ต้องมีไฟล์พิกัด (.pgw / .jgw / .wld) ที่ QGIS สร้างคู่กันมาด้วย');
+    else throw new Error('ไม่พบไฟล์ภาพที่รองรับ (.tif / .png / .jpg)');
+    const o = {id:'O' + Date.now(), day, name, url:res.url, bounds:res.bounds, epsg:res.epsg, sample:false};
+    orthos.push(o); orthos.sort((a, b) => b.day - a.day);
+    selectOrtho(o.id, true);
+    const c = [(res.bounds[0][0] + res.bounds[1][0]) / 2, (res.bounds[0][1] + res.bounds[1][1]) / 2];
+    const near = alignment.some(v => Math.hypot(v[1] - c[0], v[2] - c[1]) < .5);
+    setOrthoStatus('เพิ่ม ' + name + ' แล้ว · EPSG:' + res.epsg + (res.guessed ? ' (คาดเดาจากค่าพิกัด ถ้าภาพไม่ตรงแนวถนน ให้เลือกระบบพิกัดเองแล้วอัปโหลดใหม่)' : '') +
+      (near ? '' : ' · ภาพอยู่ห่างจากแนวถนนของโครงการมาก ตรวจระบบพิกัดอีกครั้ง'), res.guessed || !near ? 'warn' : 'ok');
+    $('ortho-files').value = '';
+  } catch (e) { setOrthoStatus(e.message || String(e), 'err'); }
+  $('ortho-add-btn').disabled = false;
+}
+function applyOrtho() {
+  if (!map) return;
+  if (orthoLayer) { map.removeLayer(orthoLayer); orthoLayer = null; }
+  const o = orthos.find(x => x.id === state.ortho);
+  if (!o) return;
+  if (o.type !== 'tiles') { orthoLayer = L.imageOverlay(o.url, o.bounds, {pane:'ortho', opacity:state.orthoOpacity, interactive:false}).addTo(map); return; }
+  orthoLayer = L.layerGroup().addTo(map);
+  let errs = 0;
+  if (o.preview && o.previewBounds) orthoLayer.addLayer(L.imageOverlay(o.preview, o.previewBounds, {pane:'ortho', opacity:state.orthoOpacity, interactive:false}));
+  if (o.url) {
+    const t = L.tileLayer(o.url, {pane:'ortho', opacity:state.orthoOpacity, maxNativeZoom:21, maxZoom:23, bounds:L.latLngBounds(o.bounds), errorTileUrl:''});
+    t.on('tileerror', () => { if (++errs === 3) toast('โหลดภาพ tiles ของชุด ' + dateBE(o.day) + ' ไม่ได้ ตรวจลิงก์และสิทธิ์อ่านของ bucket'); });
+    orthoLayer.addLayer(t);
+  }
+  if (!o.preview || !o.url) for (const f of o.footprints) orthoLayer.addLayer(L.polygon(f.ll, {pane:'ortho', color:'#f5c542', weight:2, dashArray:'6 5', fillOpacity:o.url || o.preview ? 0 : .12, fillColor:'#f5c542', interactive:false}));
+}
+function setOrthoOpacity(v) { if (!orthoLayer) return; if (orthoLayer.setOpacity) orthoLayer.setOpacity(v); else orthoLayer.eachLayer(l => l.setOpacity && l.setOpacity(v)); }
+function selectOrtho(id, fit = false) {
+  state.ortho = id; applyOrtho(); renderOrthoList();
+  const o = orthos.find(x => x.id === id);
+  if (fit && o && map) map.fitBounds(o.bounds, {...mapPadding(), maxZoom:17});
+}
+function renderOrthoList() {
+  const o = orthos.find(x => x.id === state.ortho);
+  $('ortho-label').textContent = o ? dateBE(o.day) + (o.sample ? ' (ตัวอย่าง)' : o.type === 'tiles' && !o.url ? (o.preview ? ' (ภาพย่อ)' : ' (รอ tiles)') : '') : 'ไม่แสดง';
+  const item = (id, title, sub, onDel) => {
+    const b = control('', () => selectOrtho(id, id !== null), 'ortho-item'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(state.ortho === id));
+    b.append(build('span', 'radio'), build('span', 't', title));
+    if (onDel) { const d = build('span', 'del', 'ลบ'); d.setAttribute('role', 'button'); d.addEventListener('click', e => { e.stopPropagation(); onDel(); }); b.append(d); } else b.append(build('span'));
+    if (sub) b.append(build('small', '', sub));
+    return b;
+  };
+  $('ortho-list').replaceChildren(item(null, 'ไม่แสดงภาพ', 'แสดงเฉพาะแผนที่ฐาน'),
+    ...orthos.map(x => item(x.id, dateBE(x.day), x.type === 'tiles' ? x.name + ' · ' + (x.url ? 'ภาพละเอียด (tiles)' : x.preview ? 'ภาพย่อ · รอ tiles สำหรับซูมละเอียด' : 'รอ tiles (แสดงเฉพาะกรอบ)') : (x.sample ? 'ภาพจำลองตัวอย่าง · ' : x.name + ' · ') + 'EPSG:' + x.epsg,
+      x.sample || x.type === 'tiles' ? null : () => { orthos.splice(orthos.indexOf(x), 1); if (state.ortho === x.id) state.ortho = null; applyOrtho(); renderOrthoList(); })));
+  if (!map) $('ortho-list').append(build('p', 'hint', 'แผนที่ยังโหลดไม่ได้ จึงยังแสดงภาพไม่ได้'));
+}
+function makeSampleOrtho() {   // ภาพจำลองแนวถนนสำหรับดูหน้าตา ไม่ใช่ภาพจริง
+  const from = 41600, to = 43400, pts = lineBetween(from, to);
+  const lats = pts.map(p => p[0]), lngs = pts.map(p => p[1]), pad = .0035;
+  const b = [[Math.min(...lats) - pad, Math.min(...lngs) - pad], [Math.max(...lats) + pad, Math.max(...lngs) + pad]];
+  const W = 1400, H = Math.round(W * (b[1][0] - b[0][0]) / ((b[1][1] - b[0][1]) * Math.cos(b[0][0] * Math.PI / 180)));
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
+  const px = ([lat, lng]) => [(lng - b[0][1]) / (b[1][1] - b[0][1]) * W, (b[1][0] - lat) / (b[1][0] - b[0][0]) * H];
+  let seed = 99; const rnd = () => (seed = (Math.imul(1103515245, seed) + 12345) >>> 0) / 4294967296;
+  ctx.fillStyle = '#5f8f3e'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) { const g = 90 + rnd() * 70 | 0; ctx.fillStyle = rnd() > .82 ? 'rgb(' + (150 + rnd() * 50 | 0) + ',' + (130 + rnd() * 40 | 0) + ',95)' : 'rgb(' + (60 + rnd() * 40 | 0) + ',' + g + ',' + (40 + rnd() * 30 | 0) + ')'; ctx.fillRect(rnd() * W, rnd() * H, 30 + rnd() * 140, 20 + rnd() * 90); }
+  for (let i = 0; i < 5000; i++) { ctx.fillStyle = 'rgba(20,50,10,' + (.15 + rnd() * .25) + ')'; ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, 1.5 + rnd() * 3, 0, 7); ctx.fill(); }
+  const path = () => { ctx.beginPath(); pts.map(px).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
+  ctx.lineCap = ctx.lineJoin = 'round'; path(); ctx.strokeStyle = '#d9cdb4'; ctx.lineWidth = 14; ctx.stroke(); path(); ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = 8; ctx.stroke();
+  ctx.globalCompositeOperation = 'destination-in'; path(); ctx.strokeStyle = '#000'; ctx.lineWidth = 210; ctx.stroke();
+  orthos.push({id:'SAMPLE', day:parseDay('2026-09-28'), name:'ตัวอย่าง', url:c.toDataURL('image/png'), bounds:b, epsg:4326, sample:true});
+}
+function toggleOrthoPanel(open) {
+  const p = $('ortho-panel'), show = open ?? p.hidden;
+  p.hidden = !show; $('ortho-btn').setAttribute('aria-expanded', String(show));
+  if (show) { renderOrthoList(); closeCal(false); }
+}
+$('ortho-btn').onclick = e => { e.stopPropagation(); toggleOrthoPanel(); };
+$('ortho-panel').addEventListener('click', e => e.stopPropagation());
+document.addEventListener('click', () => { if (!$('ortho-panel').hidden) toggleOrthoPanel(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ortho-panel').hidden) { toggleOrthoPanel(false); $('ortho-btn').focus(); } });
+$('ortho-opacity').addEventListener('input', () => { state.orthoOpacity = $('ortho-opacity').value / 100; $('ortho-op-val').textContent = $('ortho-opacity').value + '%'; setOrthoOpacity(state.orthoOpacity); });
+$('ortho-files').addEventListener('change', () => { const f = [...$('ortho-files').files].find(x => /\.(tiff?|png|jpe?g)$/i.test(x.name)); const d = f && dateFromName(f.name); if (d) $('ortho-date').value = d; setOrthoStatus(''); });
+$('ortho-add-btn').onclick = addOrthoFromForm;
+// มือถือ: ให้ซูมด้วยสองนิ้วเฉพาะแผนที่ ไม่ให้ทั้งหน้าซูมตาม (Safari บน iPhone)
+for (const ev of ['gesturestart','gesturechange']) document.addEventListener(ev, e => e.preventDefault(), {passive:false});
+
+// ---------- ชุดภาพจาก Master Data (ระบบ OCR) ----------
+for (const x of CTX.sets || []) {
+  const fp = (x.files || []).map(f => ({name:f.name, ll:f.ll}));
+  orthos.push({id:x.id, type:'tiles', day:parseDay(x.day), name:x.n + ' ไฟล์', url:x.url || '', bounds:x.bounds, footprints:fp, epsg:x.epsg, sample:false,
+    preview:x.preview || '', previewBounds:x.previewBounds || null});
+}
+orthos.sort((a, b) => b.day - a.day);
+if (orthos.length) state.ortho = orthos[0].id;   // เปิดชุดภาพล่าสุดให้อัตโนมัติ
+
+layoutVars(); sourceOptions(); updateView(); renderOrthoList();
+</script>
+</body>
+</html>
