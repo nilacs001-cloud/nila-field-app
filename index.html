@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3C3C3C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="NILA ใบงาน">
+<title>ใบงานหน้างาน · NILA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script src="config.js"></script>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+<meta charset="utf-8">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ใบงานหน้างาน">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-cam" viewBox="0 0 256 256"><path d="M208,52H182.42L170,33.34A12,12,0,0,0,160,28H96a12,12,0,0,0-10,5.34L73.57,52H48A28,28,0,0,0,20,80V192a28,28,0,0,0,28,28H208a28,28,0,0,0,28-28V80A28,28,0,0,0,208,52Zm4,140a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V80a4,4,0,0,1,4-4H80a12,12,0,0,0,10-5.34L102.42,52h51.15L166,70.66A12,12,0,0,0,176,76h32a4,4,0,0,1,4,4ZM128,84a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,84Zm0,72a24,24,0,1,1,24-24A24,24,0,0,1,128,156Z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 256 256"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></symbol>
+<symbol id="i-down" viewBox="0 0 256 256"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z"/></symbol>
+<symbol id="i-user" viewBox="0 0 256 256"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20ZM79.57,196.57a60,60,0,0,1,96.86,0,83.72,83.72,0,0,1-96.86,0ZM100,120a28,28,0,1,1,28,28A28,28,0,0,1,100,120ZM194,179.94a83.48,83.48,0,0,0-29-23.42,52,52,0,1,0-74,0,83.48,83.48,0,0,0-29,23.42,84,84,0,1,1,131.9,0Z"/></symbol>
+<symbol id="i-out" viewBox="0 0 256 256"><path d="M124,216a12,12,0,0,1-12,12H48a12,12,0,0,1-12-12V40A12,12,0,0,1,48,28h64a12,12,0,0,1,0,24H60V204h52A12,12,0,0,1,124,216Zm108.49-96.49-40-40a12,12,0,0,0-17,17L195,116H112a12,12,0,0,0,0,24h83l-19.52,19.51a12,12,0,0,0,17,17l40-40A12,12,0,0,0,232.49,119.51Z"/></symbol>
+<symbol id="i-swap" viewBox="0 0 256 256"><path d="M228,48V152a20,20,0,0,1-20,20H112.92a12,12,0,0,1-17.41,16.49l-20-20a12,12,0,0,1,0-17l20-20A12,12,0,0,1,112.92,148H204V52H100a12,12,0,0,1-24,0V48A20,20,0,0,1,96,28H208A20,20,0,0,1,228,48ZM168,192a12,12,0,0,0-12,12H52V108h91.08a12,12,0,0,0,17.41,16.49l20-20a12,12,0,0,0,0-17l-20-20A12,12,0,0,0,143.08,84H48a20,20,0,0,0-20,20V208a20,20,0,0,0,20,20H160a20,20,0,0,0,20-20v-4A12,12,0,0,0,168,192Z"/></symbol>
+<symbol id="i-spin" viewBox="0 0 256 256"><path d="M140,32V64a12,12,0,0,1-24,0V32a12,12,0,0,1,24,0Zm84,84H192a12,12,0,0,0,0,24h32a12,12,0,0,0,0-24Zm-42.26,48.77a12,12,0,1,0-17,17l22.63,22.63a12,12,0,0,0,17-17ZM128,180a12,12,0,0,0-12,12v32a12,12,0,0,0,24,0V192A12,12,0,0,0,128,180ZM74.26,164.77,51.63,187.4a12,12,0,0,0,17,17l22.63-22.63a12,12,0,1,0-17-17ZM76,128a12,12,0,0,0-12-12H32a12,12,0,0,0,0,24H64A12,12,0,0,0,76,128ZM68.6,51.63a12,12,0,1,0-17,17L74.26,91.23a12,12,0,0,0,17-17Z"/></symbol>
+<symbol id="i-warn" viewBox="0 0 256 256"><path d="M240.26,186.1,152.81,34.23h0a28.74,28.74,0,0,0-49.62,0L15.74,186.1a27.45,27.45,0,0,0,0,27.71A28.31,28.31,0,0,0,40.55,228h174.9a28.31,28.31,0,0,0,24.79-14.19A27.45,27.45,0,0,0,240.26,186.1Zm-20.8,15.7a4.46,4.46,0,0,1-4,2.2H40.55a4.46,4.46,0,0,1-4-2.2,3.56,3.56,0,0,1,0-3.73L124,46.2a4.77,4.77,0,0,1,8,0l87.44,151.87A3.56,3.56,0,0,1,219.46,201.8ZM116,136V104a12,12,0,0,1,24,0v32a12,12,0,0,1-24,0Zm28,40a16,16,0,1,1-16-16A16,16,0,0,1,144,176Z"/></symbol>
+</defs></svg>
+
+<!-- เข้าสู่ระบบ -->
+<div id="login" class="screen hidden"><div class="lbox">
+  <div class="brand">NILA Platform</div>
+  <h1 class="ttl">ใบงานหน้างาน</h1>
+  <p>เข้าสู่ระบบด้วยอีเมลที่ NILA ลงทะเบียนไว้ให้</p>
+  <form id="lg1"><input id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="อีเมล" aria-label="อีเมล"><button class="go" id="lgSend">ส่งรหัสเข้าอีเมล</button></form>
+  <form id="lg2" class="hidden"><p>กรอกรหัส 6 หลักที่ส่งไปที่ <b id="lgTo"></b></p><input id="lgCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="รหัส 6 หลัก" aria-label="รหัส 6 หลัก"><button class="go" id="lgVerify">เข้าสู่ระบบ</button><button type="button" class="ghost" id="lgBack">เปลี่ยนอีเมล</button></form>
+  <div id="lgMsg" role="status"></div>
+</div></div>
+
+<!-- หน้าสรุป -->
+<div id="home" class="screen hidden">
+  <div class="top"><div class="brandrow"><span class="brand">NILA · ใบงานหน้างาน</span><button class="avatar" id="meBtn" aria-label="บัญชี"></button></div><button class="proj" id="projBtn" aria-haspopup="dialog"><span><small id="todayTxt"></small><b id="projName">โครงการ</b></span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></div>
+  <div class="wrap">
+    <div id="draftBox" class="drafts hidden"></div>
+    <div id="noProj" class="notice hidden">บัญชีนี้ยังไม่ได้รับมอบหมายโครงการ กรุณาติดต่อผู้ดูแลระบบ NILA</div>
+    <section class="day" id="daySec"><h2 class="ttl">งานวันนี้</h2>
+      <div class="big"><button class="st done" data-f="today:done"><b id="cDone">0</b><span>เสร็จสิ้น</span></button><button class="st doing" data-f="today:doing"><b id="cDoing">0</b><span>กำลัง<br>ดำเนินงาน</span></button><button class="st none" data-f="today:none"><b id="cNone">0</b><span>ไม่มีการ<br>ดำเนินงาน</span></button></div>
+      <div class="alerts" id="alerts"></div></section>
+    <section class="sec" id="mineSec"><h3 class="ttl">รอฉันอัปเดต <em id="mineN"></em></h3><div id="mineList"></div></section>
+    <section class="sec"><h3 class="ttl">ใบงานในโครงการ <em id="ordN"></em></h3>
+      <div class="chips" id="chips" role="group" aria-label="กรองใบงาน"><button class="chip" data-f="all" aria-pressed="true">ทั้งหมด</button><button class="chip" data-f="today" aria-pressed="false">วันนี้</button><button class="chip" data-f="open" aria-pressed="false">ยังไม่เสร็จ</button><button class="chip" data-f="mine" aria-pressed="false">ของฉัน</button></div>
+      <div id="ordList"></div></section>
+  </div>
+  <button class="fab" id="fab"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>สร้างใบงาน</button>
+</div>
+
+<!-- ฟอร์ม -->
+<div id="form" class="screen hidden" role="dialog" aria-label="สร้างใบงาน">
+  <div class="fhead"><button class="x" id="fClose" aria-label="ปิด"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><h2 id="fTitle">สร้างใบงาน</h2></div>
+  <div id="fLocked" class="fsec hidden"></div>
+  <div class="fsec" id="secWork"><h3>งาน</h3>
+    <div class="fld" id="fldType"><div class="lb req" id="lbType">ประเภทงาน</div><div class="seg" id="typeSeg" role="radiogroup" aria-labelledby="lbType"></div></div>
+    <div class="fld" id="fldGroup"><label class="req" for="fGroup">หมวดงานตามแบบ</label><select id="fGroup"></select></div>
+    <div class="fld" id="fldWork"><label class="req" for="fWorkSel">รายละเอียดงาน</label><select id="fWorkSel"></select><input id="fWork" class="hidden" maxlength="200" placeholder="พิมพ์รายละเอียดงาน" aria-label="รายละเอียดงาน"><div class="help" id="unitHint"></div></div>
+    <div class="fld" id="fldPlant" hidden><div class="two"><div class="fld"><label id="lbPlant" for="fPlant">โรงผสม Hot Mix</label><input id="fPlant" list="plantList" maxlength="60" placeholder="เช่น RASSADA"></div><div class="fld"><label for="fPlantTon">ปริมาณ (ตัน)</label><input id="fPlantTon" inputmode="decimal" maxlength="12"></div></div><datalist id="plantList"></datalist></div>
+  </div>
+  <div class="fsec" id="secWhere"><h3>ตำแหน่ง</h3>
+    <div class="fld" id="fldLayer"><label class="req" for="fLayerSel">ชั้นถนน</label><select id="fLayerSel"></select><input id="fLayer" class="hidden" maxlength="80" placeholder="พิมพ์ชั้นถนน" aria-label="ชั้นถนน"></div>
+    <div class="fld" id="fldSide"><div class="lb req" id="lbSide">ฝั่งถนน</div><div class="seg" id="sideSeg" role="radiogroup" aria-labelledby="lbSide"></div></div>
+    <div class="fld" id="fldFrom"><div class="lb req">STA เริ่ม (กม. + ม.)</div><div class="sta"><input id="fFromKm" inputmode="numeric" maxlength="4" placeholder="กม." aria-label="STA เริ่ม กิโลเมตร"><b>+</b><input id="fFromM" inputmode="decimal" maxlength="7" placeholder="ม." aria-label="STA เริ่ม เมตร"></div></div>
+    <div class="fld" id="fldTo"><div class="lb req">STA จบ (กม. + ม.)</div><div class="sta"><input id="fToKm" inputmode="numeric" maxlength="4" placeholder="กม." aria-label="STA จบ กิโลเมตร"><b>+</b><input id="fToM" inputmode="decimal" maxlength="7" placeholder="ม." aria-label="STA จบ เมตร"></div></div>
+  </div>
+  <div class="fsec" id="secStatus" hidden><h3>ผลวันนี้</h3>
+    <div class="fld"><label for="fDate">วันที่ทำงาน</label><input type="date" id="fDate"></div>
+    <div class="fld"><div class="lb" id="lbStatus">สถานะงาน</div><div class="seg" id="statusSeg" role="radiogroup" aria-labelledby="lbStatus"></div></div></div>
+  <div class="fsec"><h3>รายละเอียดเพิ่มเติม</h3>
+    <div class="fld" id="fldDate"><label for="fDate2">วันที่ทำงาน</label><input type="date" id="fDate2"></div>
+    <details class="more"><summary><span>ปริมาณงาน (พื้นที่ · ความหนา · วัสดุ) <span class="help">ไม่บังคับ</span></span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></summary>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="fld"><label for="fArea">พื้นที่ที่ทำได้</label><div class="unit"><input id="fArea" inputmode="decimal"><select id="fAreaU" aria-label="หน่วยพื้นที่"></select></div></div>
+        <div class="fld"><label for="fThick">ความหนา</label><div class="unit"><input id="fThick" inputmode="decimal"><select id="fThickU" aria-label="หน่วยความหนา"></select></div></div>
+        <div class="fld"><label for="fQty">ปริมาณวัสดุ</label><div class="unit"><input id="fQty" inputmode="decimal"><select id="fQtyU" aria-label="หน่วยปริมาณวัสดุ"></select></div></div></div></details>
+    <div class="fld"><label for="fNote">หมายเหตุ</label><textarea id="fNote" maxlength="500" placeholder="เช่น ฝนตกช่วงบ่าย หยุดงาน / รอวัสดุ"></textarea></div>
+    <div class="fld"><div class="lb">รูปหน้างาน <span class="help" id="phHint">(ไม่บังคับ)</span></div><div class="photos" id="phList"></div><label class="addph"><svg class="ic" aria-hidden="true"><use href="#i-cam"/></svg><span>ถ่ายรูป / เลือกรูป</span><input type="file" id="phIn" accept="image/*" multiple></label></div>
+  </div>
+  <div class="fsec assign" id="secAssign"><h3 style="color:var(--ink)">มอบหมายให้อัปเดตต่อ</h3>
+    <div class="fld"><select id="fAssign" aria-label="มอบหมายให้อัปเดตต่อ"></select><div class="help" id="asgHint"></div><div class="help hidden" id="selfNote">บัญชีของคุณยืนยันเองได้ ส่งแล้วเข้าระบบทันที</div></div></div>
+  <div id="dupBox" class="fsec hidden"></div>
+  <div class="sendbar"><div class="msg" id="fMsg" role="status"></div><button class="go" id="fSend">ส่งใบงาน</button></div>
+</div>
+
+<div id="overlay"></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script src="app.js"></script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });</script>
+</body>
+</html>
