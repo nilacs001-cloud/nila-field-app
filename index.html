@@ -10,8 +10,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="dns-prefetch" href="https://static.line-scdn.net">
 <script src="config.js"></script>
-<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
 <meta charset="utf-8">
 <meta name="theme-color" content="#FFFFFF">
@@ -37,7 +39,7 @@
 </defs></svg>
 
 <!-- v64 · กำลังโหลด -->
-<div id="boot" role="status" aria-live="polite"><div class="brand">NILA · ใบงานหน้างาน</div><div class="ld-spin" aria-hidden="true"></div><b id="bootTxt">กำลังโหลดข้อมูล…</b><p id="bootSlow" class="ld-slow hidden">สัญญาณช้า ระบบยังทำงานอยู่ กรุณารอสักครู่</p></div>
+<div id="boot" role="status" aria-live="polite"><div class="brand">NILA · ใบงานหน้างาน</div><div class="ld-spin" aria-hidden="true"></div><b id="bootTxt">กำลังโหลดข้อมูล…</b><p id="bootSlow" class="ld-slow hidden">สัญญาณช้า ระบบยังทำงานอยู่ กรุณารอสักครู่</p><button type="button" id="bootRetry" class="primary hidden" style="min-height:44px;padding:0 22px">ลองใหม่</button></div>
 <div id="pbar" aria-hidden="true"></div>
 <div id="busy" class="hidden" role="status" aria-live="polite"><div class="box"><div class="ld-spin" aria-hidden="true"></div><b id="busyTxt">กำลังโหลด…</b><p id="busySlow" class="ld-slow hidden">สัญญาณช้า ระบบยังทำงานอยู่</p></div></div>
 
@@ -53,7 +55,7 @@
 
 <!-- หน้าสรุป -->
 <div id="home" class="screen hidden">
-  <div class="top"><div class="brandrow"><span class="brand">NILA · ใบงานหน้างาน</span><span class="tbtns"><button class="mapbtn" id="mapBtn" aria-label="แผนที่ Road Project" title="แผนที่ Road Project"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>แผนที่</span></button><button class="avatar" id="meBtn" aria-label="บัญชี"></button></span></div><button class="proj" id="projBtn" aria-haspopup="dialog"><span><small id="todayTxt"></small><b id="projName">โครงการ</b></span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></div>
+  <div class="top"><div class="brandrow"><span class="brand">NILA · ใบงานหน้างาน</span><span class="tbtns"><button class="mapbtn" id="mapBtn" aria-label="แผนที่ Road Project" title="แผนที่ Road Project"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>แผนที่</span></button><button class="avatar" id="meBtn" aria-label="บัญชี"></button></span></div><button class="proj" id="projBtn" aria-haspopup="dialog"><span><small id="todayTxt"></small><small id="staleTxt" class="hidden" style="display:block;color:var(--muted);font-size:12px"></small><b id="projName">โครงการ</b></span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></div>
   <div class="wrap">
     <div id="draftBox" class="drafts hidden"></div>
     <div id="noProj" class="notice hidden">บัญชีนี้ยังไม่ได้รับมอบหมายโครงการ กรุณาติดต่อผู้ดูแลระบบ NILA</div>

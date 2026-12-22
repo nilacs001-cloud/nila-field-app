@@ -14,10 +14,16 @@ var SIDE_LABEL = { 'ฝั่งซ้าย (LT)': 'ซ้าย (LT)', 'ฝั
 /* ---- API (ใช้ตัวเดียวกับหน้าเว็บหลัก) ---- */
 /* v63 · ใช้ได้ 2 ที่: ใน Apps Script (google.script.run) และบน GitHub Pages / LIFF ใน LINE (fetch ไปที่ APP_CONFIG.apiUrl) */
 var APPCFG = window.APP_CONFIG || null;
-function runFetch_(fn, args) {
-  return fetch(APPCFG.apiUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
-    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }, function () { throw { error: 'เชื่อมต่อระบบไม่ได้ ตรวจสอบสัญญาณอินเทอร์เน็ต', offline: true }; })
-    .then(function (t) { var o; try { o = JSON.parse(t); } catch (e) { throw { error: 'ตอบกลับไม่ถูกต้อง' }; } if (o.ok === false) throw o; return o; }, function (e) { throw e && e.error ? e : { error: e && e.message ? e.message : String(e) }; });
+/* v68 · ตัดคำขอที่ค้างเกิน 25 วินาที (เดิมรอไม่สิ้นสุด) · คำสั่งอ่านข้อมูลลองซ้ำให้อีก 1 ครั้ง */
+var FETCH_MS = window.__FETCH_MS || 25000, READ_FN_ = { whoami: 1, appHome: 1, formInfo: 1, formList: 1, roadInfo: 1, evidInfo: 1, evidGet: 1, formPhotoGet: 1, dailyGet: 1 };
+function runFetch_(fn, args, tries) {
+  var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, FETCH_MS) : null;
+  var isRead = fn === 'api' && READ_FN_[args && args[0]];
+  return fetch(APPCFG.apiUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), signal: ac ? ac.signal : undefined })
+    .then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }, function (e) { clearTimeout(tm); var slow = e && e.name === 'AbortError';
+      if (isRead && !tries) return runFetch_(fn, args, 1).then(function (o) { throw { __done: o }; });
+      throw { error: slow ? 'ระบบตอบช้าเกินไป ลองใหม่อีกครั้ง' : 'เชื่อมต่อระบบไม่ได้ ตรวจสอบสัญญาณอินเทอร์เน็ต', offline: true, timeout: slow }; })
+    .then(function (t) { var o; try { o = JSON.parse(t); } catch (e) { throw { error: 'ตอบกลับไม่ถูกต้อง' }; } if (o.ok === false) throw o; return o; }, function (e) { if (e && e.__done) return e.__done; throw e && e.error ? e : { error: e && e.message ? e.message : String(e) }; });
 }
 function run0_(fn, args) { if (APPCFG && APPCFG.apiUrl) return runFetch_(fn, args); return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(function (s) { var o; try { o = JSON.parse(s); } catch (e) { return no({ error: 'ตอบกลับไม่ถูกต้อง' }); } if (o.ok === false) no(o); else ok(o); }).withFailureHandler(function (e) { no({ error: e && e.message ? e.message : String(e) }); }); r[fn].apply(r, args); }); }
 /* v64 · ตัวบอกว่ากำลังโหลด: ทุกคำขอไปหลังบ้านจะขึ้นแถบวิ่งด้านบน */
@@ -98,7 +104,15 @@ $('#mapBtn').onclick = function () { openRoad(PROJ); };
 $('#rClose').onclick = closeRoad;
 function skel(n) { var h = ''; for (var i = 0; i < (n || 3); i++) h += '<div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>'; return h; }
 function tokGet() { try { var o = JSON.parse(localStorage.getItem('ocr_auth') || 'null'); if (o && o.token && o.exp > Date.now()) return o.token; } catch (e) { } return null; }
-function tokSet(t, exp) { TOKEN = t || null; try { if (t) localStorage.setItem('ocr_auth', JSON.stringify({ token: t, exp: exp })); else localStorage.removeItem('ocr_auth'); } catch (e) { } }
+function tokSet(t, exp) { TOKEN = t || null; try { if (t) localStorage.setItem('ocr_auth', JSON.stringify({ token: t, exp: exp })); else { localStorage.removeItem('ocr_auth'); cacheClear_(); } } catch (e) { } }
+/* v68 · เปิดแอปซ้ำแล้วขึ้นทันที: เก็บหน้าสรุปล่าสุดไว้ในเครื่อง แสดงก่อน แล้วอัปเดตจากระบบตามมา (ล้างเมื่อออกจากระบบ/หมดเวลา) */
+var CACHE_K = 'app_home_cache_v1';
+function cacheGet_() { try { var c = JSON.parse(localStorage.getItem(CACHE_K) || 'null'); if (c && c.me && c.home && c.at && Date.now() - c.at < 7 * 864e5) return c; } catch (e) { } return null; }
+function cachePut_() { try { if (ME && HOME) localStorage.setItem(CACHE_K, JSON.stringify({ at: Date.now(), me: ME, home: HOME })); } catch (e) { } }
+function cacheClear_() { try { localStorage.removeItem(CACHE_K); } catch (e) { } }
+function lastEmail_() { var c = cacheGet_(); if (c && c.me && c.me.email) return c.me.email; try { return localStorage.getItem('ocr_email') || ''; } catch (e) { return ''; } }
+function staleShow_(at) { var el = $('#staleTxt'); if (!el) return; if (!at) { el.classList.add('hidden'); return; } var d = new Date(at), n = new Date(), sameDay = d.toDateString() === n.toDateString();
+  el.textContent = 'ข้อมูลเมื่อ ' + (sameDay ? '' : d.getDate() + '/' + (d.getMonth() + 1) + '/' + (d.getFullYear() + 543) + ' ') + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' น. · กำลังอัปเดต…'; el.classList.remove('hidden'); }
 function call(a, p) { return run_('api', [a, JSON.stringify(p || {}), TOKEN]).catch(function (e) { if (e && e.needLogin) { tokSet(null); showLogin('หมดเวลาการเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่'); } throw e; }); }
 function isOffline(e) { return !e || e.ok !== false || e.needLogin; }
 function toast(t, ms) { var el = $('#toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.add('hidden'); }, ms || 3200); }
@@ -112,14 +126,38 @@ $('#lgCode').oninput = function () { this.value = this.value.replace(/\D/g, '').
 $('#lg2').onsubmit = function (ev) { ev.preventDefault(); var b = $('#lgVerify'); b.disabled = true; lgMsg('กำลังตรวจรหัส…'); run_('verifyOtp', [LG_EMAIL, $('#lgCode').value]).then(function (r) { tokSet(r.token, r.exp); lgMsg(''); return boot('เข้าสู่ระบบแล้ว กำลังโหลดข้อมูล…'); }).catch(function (e) { lgMsg(e.error, true); }).then(function () { b.disabled = false; }); };
 $('#lgBack').onclick = function () { lgMsg(''); $('#lg1').classList.remove('hidden'); $('#lg2').classList.add('hidden'); };
 /* ---- เริ่มระบบ ---- */
-function boot(msg) { bootShow(msg); return call('whoami').then(function (r) { ME = r; $('#login').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#meBtn').textContent = String(r.name || r.email || '?').trim().charAt(0).toUpperCase(); try { PROJ = localStorage.getItem('app_proj_' + r.email) || ''; } catch (e) { } return loadHome().then(function () { bootHide(); sendDrafts(); goDeep_(); }); }).catch(function (e) { if (!(e && e.needLogin)) showLogin(e && e.error ? e.error : ''); }); }
+function applyMe_(r) { ME = r; $('#login').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#meBtn').textContent = String(r.name || r.email || '?').trim().charAt(0).toUpperCase(); }
+/* v68 · เริ่มระบบเร็วขึ้น: (1) มีข้อมูลเดิมในเครื่อง → แสดงทันที (2) ถามสิทธิ์ (whoami) และโหลดหน้าสรุป (appHome) พร้อมกัน ไม่ต่อคิวกัน */
+function boot(msg) {
+  var c = msg ? null : cacheGet_(), last = lastEmail_(), early = null;
+  $('#bootRetry').classList.add('hidden');
+  if (c) { applyMe_(c.me); HOME = c.home; PROJ = c.home.project || ''; renderHome(); bootHide(); staleShow_(c.at); goDeep_(); }
+  else bootShow(msg);
+  if (last) { try { if (!PROJ) PROJ = localStorage.getItem('app_proj_' + last) || ''; } catch (e) { } early = loadHome(true); }
+  return call('whoami').then(function (r) {
+    var same = last === r.email; applyMe_(r);   // อีเมลตรงกับที่คาด → ใช้ผล appHome ที่ยิงไปพร้อมกันได้เลย
+    if (!same || !early) { if (!same) { try { PROJ = localStorage.getItem('app_proj_' + r.email) || ''; } catch (e) { } } return loadHome(); }
+    return early.then(function (ok) { return ok ? ok : loadHome(); });
+  }).then(function (ok) {
+    if (!ok && !HOME) throw { error: 'โหลดข้อมูลไม่สำเร็จ' };
+    if (ok) cachePut_(); bootHide(); staleShow_(ok ? 0 : (c && c.at)); if (!ok && c) toast('ยังอัปเดตข้อมูลไม่ได้ · แสดงข้อมูลเมื่อ ' + $('#staleTxt').textContent.replace(/^ข้อมูลเมื่อ | · .*$/g, ''), 5000);
+    sendDrafts(); goDeep_();
+  }).catch(function (e) {
+    if (e && e.needLogin) return;
+    if (e && e.denied) { cacheClear_(); showLogin(e.error || ''); return; }   // ถูกระงับ / ไม่มีสิทธิ์แล้ว → ลบข้อมูลในเครื่อง ไม่แสดงของเดิมต่อ
+    if (c) { staleShow_(c.at); $('#staleTxt').textContent = $('#staleTxt').textContent.replace('กำลังอัปเดต…', 'ยังอัปเดตไม่ได้'); toast(e && e.error ? e.error : 'อัปเดตข้อมูลไม่ได้', 5000); return; }
+    $('#bootTxt').textContent = (e && e.error) || 'เชื่อมต่อระบบไม่ได้'; $('#bootSlow').classList.add('hidden'); $('#bootRetry').classList.remove('hidden'); clearTimeout(BOOT_T);   // เน็ตหลุด/ระบบช้า → ปุ่มลองใหม่
+  });
+}
+$('#bootRetry').onclick = function () { boot(); };
 /* ---- หน้าสรุป ---- */
-function loadHome() {
+function loadHome(quiet) {
   return call('appHome', { project: PROJ }).then(function (r) {
     if (r.project && r.project !== PROJ) { PROJ = r.project; }
-    HOME = r; try { if (PROJ) localStorage.setItem('app_proj_' + ME.email, PROJ); } catch (e) { }
-    renderHome();
-  }).catch(function (e) { if (e && e.error && !e.needLogin) { if (/ไม่พบโครงการ|เฉพาะโครงการ/.test(e.error)) { PROJ = ''; return loadHome(); } toast(e.error, 5000); if (!HOME) $('#ordList').innerHTML = '<div class="empty">โหลดข้อมูลไม่สำเร็จ · เลือกโครงการอีกครั้ง หรือปิดแล้วเปิดแอปใหม่</div>'; } });
+    HOME = r; var em = (ME && ME.email) || lastEmail_(); try { if (PROJ && em) localStorage.setItem('app_proj_' + em, PROJ); } catch (e) { }
+    renderHome(); if (ME) cachePut_(); staleShow_(0);
+    return true;
+  }).catch(function (e) { if (e && e.error && !e.needLogin) { if (/ไม่พบโครงการ|เฉพาะโครงการ/.test(e.error)) { PROJ = ''; return loadHome(quiet); } if (quiet) return false; toast(e.error, 5000); if (!HOME) $('#ordList').innerHTML = '<div class="empty">โหลดข้อมูลไม่สำเร็จ · เลือกโครงการอีกครั้ง หรือปิดแล้วเปิดแอปใหม่</div>'; } return false; });
 }
 function filterOf(o, f) { var p = f.split(':'); if (p[0] === 'all') return true; if (p[0] === 'today') return o.today && (!p[1] || o.k === p[1]); if (p[0] === 'open') return o.k !== 'done'; if (p[0] === 'mine') return o.mine || o.src === 'form' && o.canUpdate && o.k !== 'done'; return true; }
 function renderHome() {
@@ -319,4 +357,19 @@ window.addEventListener('online', function () { sendDrafts(false); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && ME && !$('#home').classList.contains('hidden')) loadHome(); });
 function start_() { TOKEN = tokGet(); if (TOKEN) boot(); else showLogin(''); }
 /* v63 · เปิดผ่าน LIFF ใน LINE: init ก่อนเริ่ม (ไม่บังคับ ถ้าโหลด SDK ไม่ได้ก็ใช้ต่อแบบหน้าเว็บปกติ) */
-if (APPCFG && APPCFG.liffId && window.liff) liff.init({ liffId: APPCFG.liffId }).then(start_, start_); else start_();
+/* v68 · ไม่รอ LIFF ก่อนเริ่ม (เดิมรอโหลด SDK + init ก่อน จึงช้า) · ยกเว้นเปิดจาก Rich Menu (liff.state) ที่ LIFF อาจพาไปหน้าใหม่ ต้องรอ init ก่อน */
+function liffLoad_() { return new Promise(function (ok, no) { if (window.liff) return ok(); var sc = document.createElement('script'); sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js'; sc.charset = 'utf-8'; sc.async = true; sc.onload = function () { ok(); }; sc.onerror = no; document.head.appendChild(sc); }); }
+(function () {
+  if (!(APPCFG && APPCFG.liffId)) { start_(); return; }
+  var started = false, go = function () { if (!started) { started = true; start_(); } };
+  var init = function () { return liffLoad_().then(function () { return liff.init({ liffId: APPCFG.liffId }); }); };
+  var ls = /[?&]liff\.state=([^&]*)/.exec(location.search);
+  if (ls) {   // ลิงก์ลัดจาก Rich Menu: อ่าน ?go=… เอง แล้วล้าง liff.state ออกจากลิงก์ LIFF จึงไม่ต้องพาไปโหลดหน้าใหม่อีกรอบ
+    var st = ''; try { st = decodeURIComponent(ls[1]); } catch (e) { }
+    var q = st.indexOf('?') >= 0 ? st.slice(st.indexOf('?')) : '';
+    try { history.replaceState(null, '', location.pathname + q + location.hash); } catch (e) { }
+  }
+  var later = function () { setTimeout(function () { init().catch(function () { }); }, 300); };   // โหลด LINE SDK หลังหน้าโหลดเสร็จ ไม่ให้แถบโหลดของ LINE ค้าง
+  if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+  go();
+})();
