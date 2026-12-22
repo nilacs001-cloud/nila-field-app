@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Road Project</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script defer src="https://cdn.jsdelivr.net/npm/proj4@2.11.0/dist/proj4.js"></script>
@@ -573,6 +573,12 @@ b,strong{font-weight:600}
 .photo-pin.active .pp-face{outline:3px solid var(--hl);outline-offset:1px}
 /* v62 · รายการจากฟอร์มที่ NILA ยังไม่ยืนยัน · ใช้สีเตือนเดียวกับ pill.pending */
 .pill.uc{background:#FFF4E5;color:#8A4B00;border:1px solid #F5C98B}.tl-item.is-uc{border-style:dashed}
+
+/* v76 · ตรวจตาม UI/UX Pro Max: ปุ่มเล็กให้แตะง่ายขึ้น (อย่างน้อย 44px) */
+#prev,#next{min-width:44px;min-height:44px}
+#street,#satellite,#fit{min-width:44px}
+#day{min-height:32px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>
 <body>

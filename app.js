@@ -1,6 +1,6 @@
 var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-var TOKEN = null, ME = null, INFO = null, HOME = null, FILTER = 'all', PROJ = '', UPD = null, PHOTOS = [], TYPE = '', SIDE = '', STATUS = 'กำลังดำเนินงาน', BUSY = false;
+var AF = {}, TOKEN = null, ME = null, INFO = null, HOME = null, FILTER = 'all', PROJ = '', UPD = null, PHOTOS = [], TYPE = '', SIDE = '', STATUS = 'กำลังดำเนินงาน', BUSY = false;
 var I_OUT = '<svg class="ic" style="vertical-align:-6px;margin-right:6px" aria-hidden="true"><use href="#i-out"/></svg>';
 var UMAP = { 'SQ.M.': ['area', 'ตร.ม.'], 'CU.M.': ['qty', 'ลบ.ม.'], 'TON': ['qty', 'ตัน'], 'M.': ['qty', 'ม.'], 'EACH': ['qty', 'แห่ง'], 'L.S.': ['qty', 'เหมา'], 'P.S.': ['qty', 'เหมา'] };
 var SIDE_LABEL = { 'ฝั่งซ้าย (LT)': 'ซ้าย (LT)', 'ฝั่งขวา (RT)': 'ขวา (RT)', 'ทั้งสองฝั่ง (RT+LT)': 'ทั้งสองฝั่ง' };
@@ -111,7 +111,7 @@ function tokSet(t, exp) { TOKEN = t || null; try { if (t) localStorage.setItem('
 /* v68 · เปิดแอปซ้ำแล้วขึ้นทันที: เก็บหน้าสรุปล่าสุดไว้ในเครื่อง แสดงก่อน แล้วอัปเดตจากระบบตามมา (ล้างเมื่อออกจากระบบ/หมดเวลา) */
 var CACHE_K = 'app_home_cache_v1';
 function cacheGet_() { try { var c = JSON.parse(localStorage.getItem(CACHE_K) || 'null'); if (c && c.me && c.home && c.at && Date.now() - c.at < 7 * 864e5) return c; } catch (e) { } return null; }
-function cachePut_() { try { if (ME && HOME) localStorage.setItem(CACHE_K, JSON.stringify({ at: Date.now(), me: ME, home: HOME })); } catch (e) { } }
+function cachePut_() { try { if (ME && HOME && !HOME.filtered) localStorage.setItem(CACHE_K, JSON.stringify({ at: Date.now(), me: ME, home: HOME })); } catch (e) { } }
 function cacheClear_() { try { localStorage.removeItem(CACHE_K); } catch (e) { } }
 function lastEmail_() { var c = cacheGet_(); if (c && c.me && c.me.email) return c.me.email; try { return localStorage.getItem('ocr_email') || ''; } catch (e) { return ''; } }
 function staleShow_(at) { var el = $('#staleTxt'); if (!el) return; if (!at) { el.classList.add('hidden'); return; } var d = new Date(at), n = new Date(), sameDay = d.toDateString() === n.toDateString();
@@ -155,7 +155,7 @@ function boot(msg) {
 $('#bootRetry').onclick = function () { boot(); };
 /* ---- หน้าสรุป ---- */
 function loadHome(quiet) {
-  return call('appHome', { project: PROJ }).then(function (r) {
+  return call('appHome', { project: PROJ, f: AF, limit: fOn_() ? 300 : 80 }).then(function (r) {
     if (r.project && r.project !== PROJ) { PROJ = r.project; }
     HOME = r; var em = (ME && ME.email) || lastEmail_(); try { if (PROJ && em) localStorage.setItem('app_proj_' + em, PROJ); } catch (e) { }
     renderHome(); if (ME) cachePut_(); staleShow_(0);
@@ -189,10 +189,44 @@ function card(o, i, pre, act) {
 }
 function list_() { var h = HOME; return h.orders.filter(function (o) { return filterOf(o, FILTER); }); }
 function renderOrders() {
-  var l = list_(); $('#ordN').textContent = '(' + l.length + (HOME.total > HOME.orders.length ? ' จาก ' + HOME.total : '') + ')';
-  $('#ordList').innerHTML = l.length ? l.map(function (o, i) { return card(o, i, 'o', false); }).join('') : '<div class="empty">ไม่มีใบงานตามเงื่อนไขนี้</div>';
+  var l = list_(); $('#ordN').textContent = '(' + l.length + (HOME.total > HOME.orders.length ? ' จาก ' + HOME.total : '') + (HOME.filtered ? ' · ทั้งโครงการ ' + HOME.all : '') + ')';
+  $('#ordList').innerHTML = l.length ? l.map(function (o, i) { return card(o, i, 'o', false); }).join('') : '<div class="empty">' + (HOME.filtered ? 'ไม่พบใบงานตามที่ค้นหา · ลองเปลี่ยนตัวกรอง' : 'ไม่มีใบงานตามเงื่อนไขนี้') + '</div>'; fRender_();
   $$('#chips .chip').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.f === FILTER ? 'true' : 'false'); });
 }
+/* v77 · ค้นหา + ตัวกรอง: ส่งเงื่อนไขไปกรองที่ระบบหลัก (ไม่จำกัดเฉพาะ 80 ใบล่าสุด) */
+var FQ_T = null;
+var F_K = { done: 'เสร็จสิ้น', doing: 'กำลังดำเนินงาน', none: 'ไม่มีการดำเนินงาน' };
+function fOn_() { return Object.keys(AF).length > 0; }
+function fDate_(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? +p[2] + '/' + +p[1] + '/' + (+p[0] + 543) : iso; }
+function fApply_(nf) { AF = {}; Object.keys(nf).forEach(function (k) { if (nf[k]) AF[k] = nf[k]; }); FILTER = 'all'; wait_(loadHome(), 'กำลังค้นหา…'); }
+function fRender_() {
+  var n = Object.keys(AF).filter(function (k) { return k !== 'q'; }).length, c = $('#fCnt'); c.textContent = n; c.classList.toggle('hidden', !n); $('#fBtn').setAttribute('aria-pressed', n ? 'true' : 'false');
+  if ($('#fQ') !== document.activeElement) $('#fQ').value = AF.q || '';
+  var t = [];
+  if (AF.from || AF.to) t.push(['d', 'วันที่ ' + (AF.from ? fDate_(AF.from) : '…') + ' – ' + (AF.to ? fDate_(AF.to) : '…')]);
+  if (AF.k) t.push(['k', F_K[AF.k]]); if (AF.who) t.push(['who', AF.who]); if (AF.type) t.push(['type', 'ประเภท ' + AF.type]); if (AF.q) t.push(['q', '"' + AF.q + '"']);
+  var a = $('#fActive'); a.classList.toggle('hidden', !t.length);
+  a.innerHTML = t.map(function (x) { return '<span class="fchip">' + esc(x[1]) + '<button type="button" data-fx="' + x[0] + '" aria-label="เอาเงื่อนไข ' + esc(x[1]) + ' ออก"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>'; }).join('') + (t.length > 1 ? '<button type="button" class="fclr" data-fx="all">ล้างทั้งหมด</button>' : '');
+}
+$('#fActive').onclick = function (ev) { var b = ev.target.closest('[data-fx]'); if (!b) return; var k = b.dataset.fx, nf = Object.assign({}, AF); if (k === 'all') nf = {}; else if (k === 'd') { delete nf.from; delete nf.to; } else delete nf[k]; fApply_(nf); };
+$('#fBar').onsubmit = function (ev) { ev.preventDefault(); clearTimeout(FQ_T); $('#fQ').blur(); fApply_(Object.assign({}, AF, { q: $('#fQ').value.trim() })); };
+$('#fQ').addEventListener('input', function () { clearTimeout(FQ_T); var v = this.value.trim(); FQ_T = setTimeout(function () { if (v !== (AF.q || '')) fApply_(Object.assign({}, AF, { q: v })); }, 700); });
+$('#fBtn').onclick = function () {
+  if (!HOME) return; var o = HOME.opts || { types: [], people: [] }, d = Object.assign({}, AF), today = HOME.today;
+  var opt = function (list, v, all) { return '<option value="">' + all + '</option>' + list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
+  sheet('<div class="fsheet"><h2>ตัวกรองใบงาน</h2>' +
+    '<div class="ff"><span>วันที่</span><div class="ff2"><label><small>ตั้งแต่</small><input type="date" id="fFrom" value="' + esc(d.from || '') + '" max="' + today + '"></label><label><small>ถึง</small><input type="date" id="fTo" value="' + esc(d.to || '') + '" max="' + today + '"></label></div>' +
+    '<div class="fquick"><button type="button" data-fd="0">วันนี้</button><button type="button" data-fd="6">7 วัน</button><button type="button" data-fd="29">30 วัน</button><button type="button" data-fd="">ทุกวัน</button></div></div>' +
+    '<div class="ff"><span id="fKL">สถานะงาน</span><div class="fseg" role="group" aria-labelledby="fKL"><button type="button" data-fk="">ทั้งหมด</button><button type="button" data-fk="done">เสร็จสิ้น</button><button type="button" data-fk="doing">กำลังดำเนินงาน</button><button type="button" data-fk="none">ไม่มีการดำเนินงาน</button></div></div>' +
+    '<label class="ff"><span>ชื่อคนที่อัปเดตงานหรือสร้างงาน</span><select id="fWho">' + opt(o.people || [], d.who, 'ทุกคน') + '</select></label>' +
+    '<label class="ff"><span>ประเภทงาน</span><select id="fType">' + opt(o.types || [], d.type, 'ทุกประเภท') + '</select></label>' +
+    '<div class="facts"><button type="button" class="ghost" id="fReset">ล้างตัวกรอง</button><button type="button" class="go" id="fGo">แสดงผล</button></div></div>');
+  var k = d.k || '', segSync = function () { $$('.fsheet [data-fk]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.fk === k ? 'true' : 'false'); }); }; segSync();
+  $$('.fsheet [data-fk]').forEach(function (b) { b.onclick = function () { k = b.dataset.fk; segSync(); }; });
+  $$('.fsheet [data-fd]').forEach(function (b) { b.onclick = function () { if (b.dataset.fd === '') { $('#fFrom').value = $('#fTo').value = ''; return; } var t = new Date(today + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - +b.dataset.fd); $('#fFrom').value = t.toISOString().slice(0, 10); $('#fTo').value = today; }; });
+  $('#fReset').onclick = function () { closeSheet(); fApply_(AF.q ? { q: AF.q } : {}); };
+  $('#fGo').onclick = function () { var f = $('#fFrom').value, t = $('#fTo').value; if (f && t && f > t) { toast('วันที่เริ่มต้องไม่หลังวันที่สิ้นสุด'); return; } var nf = { from: f, to: t, k: k, who: $('#fWho').value, type: $('#fType').value, q: AF.q }; closeSheet(); fApply_(nf); };
+};
 $('#chips').onclick = function (ev) { var b = ev.target.closest('.chip'); if (!b) return; FILTER = b.dataset.f; renderOrders(); };
 $$('.day .st').forEach(function (b) { b.onclick = function () { FILTER = b.dataset.f; renderOrders(); $('#ordList').scrollIntoView({ block: 'start', behavior: 'smooth' }); }; });
 function pickOrder(ref) { var m = /^([mo])(\d+)$/.exec(ref); if (!m) return null; return m[1] === 'm' ? HOME.mine[+m[2]] : list_()[+m[2]]; }
@@ -225,7 +259,7 @@ function openAssign(o) {
 $('#projBtn').onclick = function () {
   if (!HOME || !HOME.projects.length) return;
   sheet('<h2>เลือกโครงการ</h2>' + HOME.projects.map(function (p, i) { return '<button class="opt" role="radio" aria-checked="' + (p.code === HOME.project) + '" data-i="' + i + '"><span>' + esc(p.name) + '</span></button>'; }).join('') + '<p class="m" style="color:var(--muted);font-size:14px;margin:6px 0 0">เห็นเฉพาะโครงการที่ NILA กำหนดสิทธิ์ให้บัญชีนี้</p>');
-  $$('#overlay .opt').forEach(function (b) { b.onclick = function () { PROJ = HOME.projects[+b.dataset.i].code; $('#projName').textContent = HOME.projects[+b.dataset.i].name; $('#ordN').textContent = ''; $('#mineSec').classList.add('hidden'); FILTER = 'all'; INFO = null; closeSheet(); HOME = null; $('#mineList').innerHTML = ''; $('#ordList').innerHTML = skel(3); $('#cDone').textContent = $('#cDoing').textContent = $('#cNone').textContent = '–'; $('#alerts').innerHTML = ''; wait_(loadHome(), 'กำลังโหลดโครงการ…'); }; });
+  $$('#overlay .opt').forEach(function (b) { b.onclick = function () { PROJ = HOME.projects[+b.dataset.i].code; $('#projName').textContent = HOME.projects[+b.dataset.i].name; $('#ordN').textContent = ''; $('#mineSec').classList.add('hidden'); FILTER = 'all'; AF = {}; INFO = null; closeSheet(); HOME = null; $('#mineList').innerHTML = ''; $('#ordList').innerHTML = skel(3); $('#cDone').textContent = $('#cDoing').textContent = $('#cNone').textContent = '–'; $('#alerts').innerHTML = ''; wait_(loadHome(), 'กำลังโหลดโครงการ…'); }; });
 };
 $('#meBtn').onclick = function () {
   sheet('<h2>' + esc(ME.name || ME.email) + '</h2><dl class="kv"><dt>อีเมล</dt><dd>' + esc(ME.email) + '</dd><dt>บทบาท</dt><dd>' + esc(ME.role || '') + '</dd></dl><div class="notice" style="margin-bottom:8px">ติดตั้งลงหน้าจอ: iPhone กด "แชร์" › "เพิ่มลงหน้าจอโฮม" · Android กดเมนู ⋮ › "ติดตั้งแอป"</div><button class="btn" id="lo">'+I_OUT+'ออกจากระบบ</button><button class="btn alt" id="shClose">ปิด</button>');
