@@ -49,7 +49,7 @@ var ROADA = null, ROADA_BUSY = false, RTPL = null, REV = {};
 function roadTplA() {
   if (RTPL) return Promise.resolve(RTPL);
   var el = document.getElementById('roadTpl');
-  if (el) { var raw = el.textContent.trim(); RTPL = /^[A-Za-z0-9+\/=\s]+$/.test(raw) ? new TextDecoder('utf-8').decode(Uint8Array.from(atob(raw.replace(/\s+/g, '')), function (c) { return c.charCodeAt(0); })) : raw; return Promise.resolve(RTPL); }
+  if (el && el.textContent.indexOf('<?') < 0) { var raw = el.textContent.trim(); RTPL = /^[A-Za-z0-9+\/=\s]+$/.test(raw) ? new TextDecoder('utf-8').decode(Uint8Array.from(atob(raw.replace(/\s+/g, '')), function (c) { return c.charCodeAt(0); })) : raw; return Promise.resolve(RTPL); }
   return fetch((APPCFG.roadUrl || 'road.html') + '?v=' + encodeURIComponent(APPCFG.ver || '')).then(function (r) { if (!r.ok) throw { error: 'โหลดหน้าแผนที่ไม่สำเร็จ (' + r.status + ')' }; return r.text(); }).then(function (t) { RTPL = t; return t; });
 }
 function rj(x) { return JSON.stringify(x).replace(/</g, '\\u003c'); }
@@ -66,7 +66,9 @@ function loadRoadA(code, quiet) {
     $('#rProj').textContent = name;
     var html = tpl.replace('__REPORT_DATA__', function () { return rj(r.rows); })
       .replace('__ROAD_CTX__', function () { return rj({ project: r.project, name: name, projects: r.projects, sets: r.sets, skipped: r.skipped, alignment: r.alignment || null, alignInfo: r.alignInfo || null }); });
-    var f = $('#roadFrame'); f.onload = function () { rMsg(''); }; f.srcdoc = html;
+    html = html.replace('<head>', '<head><script>window.__rerr=[];addEventListener("error",function(e){__rerr.push((e.message||"ผิดพลาด")+(e.lineno?" (บรรทัด "+e.lineno+")":""))});</script>');
+    var f = $('#roadFrame'); f.onload = function () { var w = f.contentWindow, d = f.contentDocument, er = (w && w.__rerr) || [], mp = d && d.getElementById('map');
+      if (er.length || !mp) rMsg('แผนที่เปิดไม่สำเร็จ (' + (APPCFG.ver || '') + '): ' + (er[0] || 'หน้าแผนที่ว่าง ' + tpl.length + ' ตัวอักษร') + ' · ส่งภาพหน้าจอนี้ให้ทีม NILA', true); else rMsg(''); }; f.srcdoc = html;
     if (quiet) toast('โหลดข้อมูลล่าสุดแล้ว · ' + r.rows.length + ' รายการ');
   }).catch(function (e) { clearTimeout(t0); ROADA_BUSY = false; rMsg('โหลดแผนที่ไม่สำเร็จ: ' + ((e && e.error) || e), true); });
 }
