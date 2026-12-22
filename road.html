@@ -981,7 +981,7 @@ function ensureMap() {
   geometry = L.layerGroup().addTo(map); labelsLayer = L.layerGroup().addTo(map); pinsLayer = L.layerGroup().addTo(map);
   swapBase(); applyOrtho();
   map.fitBounds(L.latLngBounds(fitLine(...visibleExtent)), {...mapPadding(), maxZoom:16.5});
-  map.on('zoomend moveend', drawMap);
+  map.on('zoomend moveend', drawMap); map.on('zoomend moveend', () => midSync());
 }
 function zoomTo(from, to) {
   visibleExtent = [from, to];
@@ -1683,6 +1683,7 @@ function applyOrtho() {
   orthoLayer = L.layerGroup().addTo(map);
   let errs = 0;
   if (o.preview && o.previewBounds) orthoLayer.addLayer(L.imageOverlay(o.preview, o.previewBounds, {pane:'ortho', opacity:state.orthoOpacity, interactive:false}));
+  if (o.mids && o.mids.length) { orthoLayer._mids = {}; midSync(); }
   if (o.url) {
     const t = L.tileLayer(o.url, {pane:'ortho', opacity:state.orthoOpacity, maxNativeZoom:21, maxZoom:23, bounds:L.latLngBounds(o.bounds), errorTileUrl:''});
     t.on('tileerror', () => { if (++errs === 3) toast('โหลดภาพ tiles ของชุด ' + dateBE(o.day) + ' ไม่ได้ ตรวจลิงก์และสิทธิ์อ่านของ bucket'); });
@@ -1690,6 +1691,27 @@ function applyOrtho() {
   }
   if (!o.preview || !o.url) for (const f of o.footprints) orthoLayer.addLayer(L.polygon(f.ll, {pane:'ortho', color:'#f5c542', weight:2, dashArray:'6 5', fillOpacity:o.url || o.preview ? 0 : .12, fillColor:'#f5c542', interactive:false}));
 }
+/* v74 · 80ก ภาพละเอียดรายไฟล์: ซูมตั้งแต่ระดับ MID_Z ขอเฉพาะไฟล์ที่อยู่ในกรอบแผนที่จากหน้าหลัก (ครั้งเดียวต่อไฟล์) แล้ววางทับภาพย่อ */
+const MID_Z = 15, midUrl = new Map();
+function midSync() {
+  const o = orthos.find(x => x.id === state.ortho); if (!map || !map._loaded || !orthoLayer || !o || !o.mids || !o.mids.length) return;
+  const on = map.getZoom() >= MID_Z, view = map.getBounds().pad(0.3), have = orthoLayer._mids || (orthoLayer._mids = {});
+  let wait = 0;
+  for (const m of o.mids) {
+    if (have[m.id] || !on || !view.intersects(L.latLngBounds(m.bounds))) continue;
+    const u = midUrl.get(m.id);
+    if (u && u !== 'loading') { have[m.id] = L.imageOverlay(u, m.bounds, {pane:'ortho', opacity:state.orthoOpacity, interactive:false}); orthoLayer.addLayer(have[m.id]); continue; }
+    if (u === 'loading') { wait++; continue; }
+    midUrl.set(m.id, 'loading'); wait++; toParent({type:'orthoMid', id:m.id});
+  }
+  const lbl = $('ortho-label'); if (lbl && o) lbl.dataset.mid = on ? (wait ? 'loading' : 'on') : 'off';
+  if (wait && !midSync._t) { midSync._t = 1; toast('กำลังโหลดภาพละเอียดบริเวณนี้…'); setTimeout(() => { midSync._t = 0; }, 4000); }
+}
+window.addEventListener('message', e => {
+  const d = e.data; if (!d || d.rp !== 1 || e.source !== parent || d.type !== 'orthoMid') return;
+  if (d.url) midUrl.set(d.id, d.url); else { midUrl.delete(d.id); if (d.error) toast('โหลดภาพละเอียดไม่ได้: ' + d.error); return; }
+  midSync();
+});
 function setOrthoOpacity(v) { if (!orthoLayer) return; if (orthoLayer.setOpacity) orthoLayer.setOpacity(v); else orthoLayer.eachLayer(l => l.setOpacity && l.setOpacity(v)); }
 function selectOrtho(id, fit = false) {
   state.ortho = id; applyOrtho(); renderOrthoList();
@@ -1698,7 +1720,7 @@ function selectOrtho(id, fit = false) {
 }
 function renderOrthoList() {
   const o = orthos.find(x => x.id === state.ortho);
-  $('ortho-label').textContent = o ? dateBE(o.day) + (o.sample ? ' (ตัวอย่าง)' : o.type === 'tiles' && !o.url ? (o.preview ? ' (ภาพย่อ)' : ' (รอ tiles)') : '') : 'ไม่แสดง';
+  $('ortho-label').textContent = o ? dateBE(o.day) + (o.sample ? ' (ตัวอย่าง)' : o.type === 'tiles' && !o.url ? (o.preview ? (o.mids && o.mids.length ? ' (ซูมเข้าเห็นภาพละเอียด)' : ' (ภาพย่อ)') : ' (รอ tiles)') : '') : 'ไม่แสดง';
   const item = (id, title, sub, onDel) => {
     const b = control('', () => selectOrtho(id, id !== null), 'ortho-item'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(state.ortho === id));
     b.append(build('span', 'radio'), build('span', 't', title));
@@ -1746,7 +1768,7 @@ for (const ev of ['gesturestart','gesturechange']) document.addEventListener(ev,
 for (const x of CTX.sets || []) {
   const fp = (x.files || []).map(f => ({name:f.name, ll:f.ll}));
   orthos.push({id:x.id, type:'tiles', day:parseDay(x.day), name:x.n + ' ไฟล์', url:x.url || '', bounds:x.bounds, footprints:fp, epsg:x.epsg, sample:false,
-    preview:x.preview || '', previewBounds:x.previewBounds || null});
+    preview:x.preview || '', previewBounds:x.previewBounds || null, mids:(x.mids || []).map(m => ({id:m.id, name:m.name, bounds:m.bounds, gsd:m.gsd}))});
 }
 orthos.sort((a, b) => b.day - a.day);
 if (orthos.length) state.ortho = orthos[0].id;   // เปิดชุดภาพล่าสุดให้อัตโนมัติ

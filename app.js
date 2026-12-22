@@ -15,7 +15,7 @@ var SIDE_LABEL = { 'ฝั่งซ้าย (LT)': 'ซ้าย (LT)', 'ฝั
 /* v63 · ใช้ได้ 2 ที่: ใน Apps Script (google.script.run) และบน GitHub Pages / LIFF ใน LINE (fetch ไปที่ APP_CONFIG.apiUrl) */
 var APPCFG = window.APP_CONFIG || null;
 /* v68 · ตัดคำขอที่ค้างเกิน 25 วินาที (เดิมรอไม่สิ้นสุด) · คำสั่งอ่านข้อมูลลองซ้ำให้อีก 1 ครั้ง */
-var FETCH_MS = window.__FETCH_MS || 25000, READ_FN_ = { whoami: 1, appHome: 1, formInfo: 1, formList: 1, roadInfo: 1, evidInfo: 1, evidGet: 1, formPhotoGet: 1, dailyGet: 1 };
+var FETCH_MS = window.__FETCH_MS || 25000, READ_FN_ = { whoami: 1, appHome: 1, formInfo: 1, formList: 1, roadInfo: 1, orthoMidGet: 1, evidInfo: 1, evidGet: 1, formPhotoGet: 1, dailyGet: 1 };
 function runFetch_(fn, args, tries) {
   var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, FETCH_MS) : null;
   var isRead = fn === 'api' && READ_FN_[args && args[0]];
@@ -97,6 +97,7 @@ window.addEventListener('message', function (e) {
   if (d.type === 'project') loadRoadA(d.code);
   if (d.type === 'refresh') loadRoadA(d.code, true);
   if (d.type === 'evid' && d.fileId) rEvid(d.fileId);
+  if (d.type === 'orthoMid' && d.id) { var mid = d.id; (APP_MID[mid] = APP_MID[mid] || call('orthoMidGet', { id: mid })).then(function (r) { rPost({ rp: 1, type: 'orthoMid', id: mid, url: r.url }); }, function (er) { delete APP_MID[mid]; rPost({ rp: 1, type: 'orthoMid', id: mid, error: er && er.error ? er.error : String(er) }); }); }
   if (d.type === 'photo' && d.id) call('formPhotoGet', { id: d.id, kind: d.kind === 'thumb' ? 'thumb' : 'full' }).then(function (g) { rPost({ rpPhoto: 1, id: d.id, kind: d.kind, url: g.url || '' }); }, function () { rPost({ rpPhoto: 1, id: d.id, kind: d.kind, url: '' }); });
   // evidPrefetch: ไม่โหลดล่วงหน้าบนมือถือ (ประหยัดเน็ต) · โหลดเมื่อแตะดูเท่านั้น
 });
@@ -252,7 +253,7 @@ $('#fWorkSel').onchange = function () {
   if (v === '__other__') { $('#fWork').classList.remove('hidden'); $('#fWork').value = ''; $('#fWork').focus(); return; }
   $('#fWork').classList.add('hidden'); $('#fWork').value = ''; plantReq(); if (!v) return;
   var code = v.split(' ')[0], it = null; (INFO.catalog || []).forEach(function (g) { g.items.forEach(function (x) { if (x[0] === code) it = x; }); });
-  if (it) { if (!TYPE && /^4\.3/.test(it[0])) setType(INFO.plantType || 'ยาง'); $('#unitHint').textContent = 'หน่วยตามแบบ: ' + it[2]; var m = UMAP[it[2]]; if (m) { var s = m[0] === 'area' ? $('#fAreaU') : $('#fQtyU'); if ([].some.call(s.options, function (o) { return o.value === m[1]; })) s.value = m[1]; } }
+  if (it) { if (!TYPE && /^4\.3/.test(it[0])) setType(INFO.plantType || 'ยาง'); $('#unitHint').textContent = 'หน่วยตามแบบ: ' + it[2]; var m = UMAP[it[2]], bu = INFO.units && INFO.units.boq && INFO.units.boq[it[2]]; if (m && bu) m = [m[0], bu]; if (m) { var s = m[0] === 'area' ? $('#fAreaU') : $('#fQtyU'); if ([].some.call(s.options, function (o) { return o.value === m[1]; })) s.value = m[1]; } }
 };
 $('#fLayerSel').onchange = function () { var o = this.value === '__other__'; $('#fLayer').classList.toggle('hidden', !o); if (o) $('#fLayer').focus(); };
 function layerVal() { return $('#fLayerSel').value === '__other__' ? $('#fLayer').value.trim() : $('#fLayerSel').value; }
@@ -261,12 +262,36 @@ function staSplit(w, t) { var m = /^(\d+)\+(.+)$/.exec(String(t || '')); $('#f' 
 function setStatus(v) { STATUS = v; segSet($('#statusSeg'), v); plantReq(); }
 function asgSync() { var v = $('#fAssign').value; $('#asgHint').textContent = !v ? 'ไม่เลือก = บันทึกว่างานนี้ "เสร็จสิ้น" แล้ว' : (v === INFO.me ? 'เปิดเป็นใบงานรออัปเดต · คุณกลับมากดอัปเดตผลภายหลัง' : 'เปิดเป็นใบงานรออัปเดต · ผู้ที่ถูกมอบหมายจะเห็นในหน้า "รอฉันอัปเดต"'); STATUS = v ? 'กำลังดำเนินงาน' : 'เสร็จสิ้น'; plantReq(); }
 $('#fAssign').onchange = asgSync;
+/* v71 · 76ก ความกว้าง → พื้นที่ (ตร.ม.) = ระยะ STA × ความกว้างที่ทำ · แก้พื้นที่เองได้ (ระบบหยุดคำนวณจนกว่าจะล้างช่องพื้นที่) */
+function wcStaLen_(ids) { var f = ids.map(function (s) { return String($(s).value || '').replace(/,/g, '').trim(); }); if (f.some(function (x) { return x === '' || isNaN(+x); })) return null; return Math.abs((+f[2] * 1000 + +f[3]) - (+f[0] * 1000 + +f[1])); }
+function wcNum_(x) { return Number(x).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function wcCalc_(o) {
+  var t = String($(o.w).value || '').replace(/,/g, '').trim(), w = t === '' ? null : +t, len = wcStaLen_(o.sta), h = $(o.hint);
+  if (w === null || isNaN(w) || w <= 0) { h.textContent = t && (isNaN(w) || w <= 0) ? 'ความกว้างต้องเป็นตัวเลขมากกว่า 0' : ''; if (o.st.auto) { $(o.area).value = ''; o.st.auto = false; } return; }
+  if (w > 200) { h.textContent = 'ความกว้างเกิน 200 ม. · ตรวจหน่วย (ใส่เป็นเมตร)'; return; }
+  if (len === null || !(len > 0)) { h.textContent = 'ใส่ STA เริ่ม–จบ แล้วระบบคำนวณพื้นที่ให้'; return; }
+  if (o.st.manual && $(o.area).value.trim()) { h.textContent = 'แก้พื้นที่เองแล้ว · ล้างช่องพื้นที่ถ้าต้องการให้ระบบคำนวณ (' + wcNum_(len) + ' × ' + w + ' = ' + wcNum_(len * w) + ' ตร.ม.)'; return; }
+  var a = Math.round(len * w * 100) / 100; $(o.area).value = a; o.st.auto = true; o.st.manual = false;
+  var sel = $(o.unit), op = [].slice.call(sel.options).filter(function (x) { return window.WC_SQM ? x.value === window.WC_SQM : /ตร\.?ม/.test(x.value) && !/วา/.test(x.value); })[0]; if (op) sel.value = op.value;
+  h.textContent = 'คำนวณให้: ระยะ STA ' + wcNum_(len) + ' ม. × กว้าง ' + w + ' ม. = ' + wcNum_(a) + ' ตร.ม.';
+}
+function wcBind_(o) {
+  o.st = { auto: false, manual: false };
+  var go = function () { wcCalc_(o); };
+  [o.w].concat(o.sta).forEach(function (s) { $(s).addEventListener('input', go); });
+  $(o.area).addEventListener('input', function () { o.st.manual = !!this.value.trim(); o.st.auto = false; if (!this.value.trim()) go(); });
+  o.reset = function () { $(o.w).value = ''; $(o.hint).textContent = ''; o.st.auto = false; o.st.manual = false; };
+  return o;
+}
+var F_WC = null, APP_MID = {};
 function fillInfo() {
   var r = INFO; seg($('#typeSeg'), r.types.map(function (t) { return { v: t, t: t }; }), 0, setType);
   seg($('#sideSeg'), r.sides.map(function (s) { return { v: s, t: SIDE_LABEL[s] || s }; }), 0, function (v) { SIDE = v; segSet($('#sideSeg'), v); });
   seg($('#statusSeg'), [{ v: 'กำลังดำเนินงาน', t: 'กำลังดำเนินงาน', s: 'doing' }, { v: 'ไม่มีการดำเนินงาน', t: 'ไม่มีการดำเนินงาน', s: 'none' }, { v: 'เสร็จสิ้น', t: 'เสร็จสิ้น', s: 'done' }], 0, setStatus);
   $('#fGroup').innerHTML = '<option value="">เลือกหมวดงาน</option>' + (r.catalog || []).map(function (g) { return '<option value="' + esc(g.g) + '">' + esc(g.g + ' ' + g.n) + '</option>'; }).join('') + '<option value="x">อื่นๆ (นอกหมวดตามแบบ)</option>';
   $('#fLayerSel').innerHTML = '<option value="">เลือกชั้นถนน</option>' + r.layers.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '<option value="__other__">อื่นๆ (พิมพ์เอง)</option>';
+  if (!F_WC) F_WC = wcBind_({ w: '#fWidth', area: '#fArea', unit: '#fAreaU', hint: '#fWHint', sta: ['#fFromKm', '#fFromM', '#fToKm', '#fToM'] });
+  window.WC_SQM = r.units.def && r.units.def.area || '';
   opts($('#fAreaU'), r.units.area); opts($('#fThickU'), r.units.thick); opts($('#fQtyU'), r.units.qty, 'หน่วย');
   $('#plantList').innerHTML = (r.plants || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
   var mem = (r.members || []).filter(function (x) { return x.email !== r.me; });
@@ -276,7 +301,7 @@ function fillInfo() {
 function openForm(order) {
   wait_(call('formInfo', { project: PROJ }), order ? 'กำลังเปิดใบงาน…' : 'กำลังเปิดฟอร์ม…').then(function (r) {
     INFO = r; UPD = order || null; PHOTOS = []; renderPhotos(); fillInfo(); $('#dupBox').classList.add('hidden'); fMsg('');
-    ['#fWork', '#fLayer', '#fPlant', '#fPlantTon', '#fFromKm', '#fFromM', '#fToKm', '#fToM', '#fArea', '#fThick', '#fQty', '#fNote'].forEach(function (s) { $(s).value = ''; });
+    ['#fWork', '#fLayer', '#fPlant', '#fPlantTon', '#fFromKm', '#fFromM', '#fToKm', '#fToM', '#fArea', '#fThick', '#fQty', '#fNote'].forEach(function (s) { $(s).value = ''; }); if (window.F_WC) F_WC.reset();
     $('#fGroup').value = ''; setWorks(); TYPE = ''; SIDE = ''; segSet($('#typeSeg'), ''); segSet($('#sideSeg'), ''); setType(''); $('#fAssign').value = ''; asgSync(); $$('.fld.bad').forEach(function (e) { e.classList.remove('bad'); });
     $('#fDate').value = $('#fDate2').value = r.today; $('#fLayerSel').value = ''; $('#fLayer').classList.add('hidden');
     var upd = !!UPD; $('#secWork').hidden = $('#secWhere').hidden = upd; $('#secAssign').hidden = upd; $('#fldDate').hidden = upd; $('#secStatus').hidden = !upd; $('#fLocked').classList.toggle('hidden', !upd);
