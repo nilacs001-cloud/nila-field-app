@@ -165,12 +165,10 @@ function loadHome(quiet) {
 function filterOf(o, f) { var p = f.split(':'); if (p[0] === 'all') return true; if (p[0] === 'today') return o.today && (!p[1] || o.k === p[1]); if (p[0] === 'open') return o.k !== 'done'; if (p[0] === 'mine') return o.mine || o.src === 'form' && o.canUpdate && o.k !== 'done'; return true; }
 function renderHome() {
   var h = HOME; if (!h) return;
-  $('#todayTxt').textContent = thaiDay(h.today); $('#noProj').classList.toggle('hidden', !!h.projects.length); $('#fab').classList.toggle('hidden', !h.projects.length); $('#daySec').classList.toggle('hidden', !h.projects.length);
+  $('#noProj').classList.toggle('hidden', !!h.projects.length); $('#fab').classList.toggle('hidden', !h.projects.length);
   var pj = (h.projects || []).filter(function (x) { return x.code === h.project; })[0]; document.getElementById('projName').textContent = pj ? pj.name : 'ไม่มีโครงการ';
   if (!h.projects.length) { $('#mineSec').classList.add('hidden'); $('#ordList').innerHTML = ''; return; }
-  var c = h.counts.today; $('#cDone').textContent = c.done; $('#cDoing').textContent = c.doing; $('#cNone').textContent = c.none;
-  var tot = c.done + c.doing + c.none;
-  $('#alerts').innerHTML = (h.overdue ? '<span class="pill late">เกินกำหนด ' + h.overdue + '</span>' : '') + (h.pending ? '<span class="pill wait">รอ NILA ตรวจ ' + h.pending + '</span>' : '') + (!tot ? '<span class="pill">วันนี้ยังไม่มีการรายงานงาน</span>' : '');
+  $('#alerts').innerHTML = (h.overdue ? '<span class="pill late">เกินกำหนด ' + h.overdue + '</span>' : '') + (h.pending ? '<span class="pill wait">รอ NILA ตรวจ ' + h.pending + '</span>' : '');
   $('#mineSec').classList.toggle('hidden', !h.mine.length); $('#mineN').textContent = h.mine.length ? '(' + h.mine.length + ')' : '';
   $('#mineList').innerHTML = h.mine.map(function (o, i) { return card(o, i, 'm', true); }).join('');
   renderOrders();
@@ -228,7 +226,6 @@ $('#fBtn').onclick = function () {
   $('#fGo').onclick = function () { var f = $('#fFrom').value, t = $('#fTo').value; if (f && t && f > t) { toast('วันที่เริ่มต้องไม่หลังวันที่สิ้นสุด'); return; } var nf = { from: f, to: t, k: k, who: $('#fWho').value, type: $('#fType').value, q: AF.q }; closeSheet(); fApply_(nf); };
 };
 $('#chips').onclick = function (ev) { var b = ev.target.closest('.chip'); if (!b) return; FILTER = b.dataset.f; renderOrders(); };
-$$('.day .st').forEach(function (b) { b.onclick = function () { FILTER = b.dataset.f; renderOrders(); $('#ordList').scrollIntoView({ block: 'start', behavior: 'smooth' }); }; });
 function pickOrder(ref) { var m = /^([mo])(\d+)$/.exec(ref); if (!m) return null; return m[1] === 'm' ? HOME.mine[+m[2]] : list_()[+m[2]]; }
 document.addEventListener('click', function (ev) {
   var u = ev.target.closest('[data-u]'); if (u) { var o = pickOrder(u.dataset.u); if (o) openForm(o); return; }
@@ -259,7 +256,7 @@ function openAssign(o) {
 $('#projBtn').onclick = function () {
   if (!HOME || !HOME.projects.length) return;
   sheet('<h2>เลือกโครงการ</h2>' + HOME.projects.map(function (p, i) { return '<button class="opt" role="radio" aria-checked="' + (p.code === HOME.project) + '" data-i="' + i + '"><span>' + esc(p.name) + '</span></button>'; }).join('') + '<p class="m" style="color:var(--muted);font-size:14px;margin:6px 0 0">เห็นเฉพาะโครงการที่ NILA กำหนดสิทธิ์ให้บัญชีนี้</p>');
-  $$('#overlay .opt').forEach(function (b) { b.onclick = function () { PROJ = HOME.projects[+b.dataset.i].code; $('#projName').textContent = HOME.projects[+b.dataset.i].name; $('#ordN').textContent = ''; $('#mineSec').classList.add('hidden'); FILTER = 'all'; AF = {}; INFO = null; closeSheet(); HOME = null; $('#mineList').innerHTML = ''; $('#ordList').innerHTML = skel(3); $('#cDone').textContent = $('#cDoing').textContent = $('#cNone').textContent = '–'; $('#alerts').innerHTML = ''; wait_(loadHome(), 'กำลังโหลดโครงการ…'); }; });
+  $$('#overlay .opt').forEach(function (b) { b.onclick = function () { PROJ = HOME.projects[+b.dataset.i].code; $('#projName').textContent = HOME.projects[+b.dataset.i].name; $('#ordN').textContent = ''; $('#mineSec').classList.add('hidden'); FILTER = 'all'; AF = {}; INFO = null; closeSheet(); HOME = null; $('#mineList').innerHTML = ''; $('#ordList').innerHTML = skel(3); $('#alerts').innerHTML = ''; wait_(loadHome(), 'กำลังโหลดโครงการ…'); }; });
 };
 $('#meBtn').onclick = function () {
   sheet('<h2>' + esc(ME.name || ME.email) + '</h2><dl class="kv"><dt>อีเมล</dt><dd>' + esc(ME.email) + '</dd><dt>บทบาท</dt><dd>' + esc(ME.role || '') + '</dd></dl><div class="notice" style="margin-bottom:8px">ติดตั้งลงหน้าจอ: iPhone กด "แชร์" › "เพิ่มลงหน้าจอโฮม" · Android กดเมนู ⋮ › "ติดตั้งแอป"</div><button class="btn" id="lo">'+I_OUT+'ออกจากระบบ</button><button class="btn alt" id="shClose">ปิด</button>');

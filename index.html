@@ -57,18 +57,16 @@
 
 <!-- หน้าสรุป -->
 <div id="home" class="screen hidden">
-  <div class="top"><div class="brandrow"><span class="brand">NILA · ใบงานหน้างาน</span><span class="tbtns"><button class="mapbtn" id="mapBtn" aria-label="แผนที่ Road Project" title="แผนที่ Road Project"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>แผนที่</span></button><button class="avatar" id="meBtn" aria-label="บัญชี"></button></span></div><button class="proj" id="projBtn" aria-haspopup="dialog"><span><small id="todayTxt"></small><small id="staleTxt" class="hidden" style="display:block;color:var(--muted);font-size:12px"></small><b id="projName">โครงการ</b></span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></div>
+  <div class="top"><div class="brandrow"><span class="brand">NILA · ใบงานหน้างาน</span><span class="tbtns"><button class="mapbtn" id="mapBtn" aria-label="แผนที่ Road Project" title="แผนที่ Road Project"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>แผนที่</span></button><button class="avatar" id="meBtn" aria-label="บัญชี"></button></span></div></div>
   <div class="wrap">
     <div id="draftBox" class="drafts hidden"></div>
     <div id="noProj" class="notice hidden">บัญชีนี้ยังไม่ได้รับมอบหมายโครงการ กรุณาติดต่อผู้ดูแลระบบ NILA</div>
-    <section class="day" id="daySec"><h2 class="ttl">งานวันนี้</h2>
-      <div class="big"><button class="st done" data-f="today:done"><b id="cDone">0</b><span>เสร็จสิ้น</span></button><button class="st doing" data-f="today:doing"><b id="cDoing">0</b><span>กำลัง<br>ดำเนินงาน</span></button><button class="st none" data-f="today:none"><b id="cNone">0</b><span>ไม่มีการ<br>ดำเนินงาน</span></button></div>
-      <div class="alerts" id="alerts"></div></section>
-    <section class="sec" id="mineSec"><h3 class="ttl">รอฉันอัปเดต <em id="mineN"></em></h3><div id="mineList"></div></section>
-    <section class="sec"><h3 class="ttl">ใบงานในโครงการ <em id="ordN"></em></h3>
-      <form class="fbar" id="fBar" role="search" aria-label="ค้นหาใบงาน" novalidate><label class="fq"><svg class="ic" aria-hidden="true"><use href="#i-srch"/></svg><input type="search" id="fQ" maxlength="60" autocomplete="off" enterkeyhint="search" placeholder="ค้นหา Report ID หรือชื่องาน" aria-label="ค้นหา Report ID หรือชื่องาน"></label><button type="button" class="fbtn" id="fBtn" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-flt"/></svg>ตัวกรอง<b id="fCnt" class="hidden"></b></button></form>
+    <section class="sec sbox" id="srchSec"><span class="plab" id="projLab">โครงการ</span><button class="proj" id="projBtn" aria-haspopup="dialog" aria-describedby="projLab"><span><b id="projName">โครงการ</b><small id="staleTxt" class="hidden"></small></span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <form class="fbar" id="fBar" role="search" aria-label="ค้นหาใบงาน" novalidate><label class="fq"><svg class="ic" aria-hidden="true"><use href="#i-srch"/></svg><input type="search" id="fQ" maxlength="60" autocomplete="off" enterkeyhint="search" placeholder="ค้นหาใบงาน" aria-label="ค้นหา Report ID หรือชื่องาน"></label><button type="button" class="fbtn" id="fBtn" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-flt"/></svg>ตัวกรอง<b id="fCnt" class="hidden"></b></button></form>
       <div class="factive hidden" id="fActive"></div>
       <div class="chips" id="chips" role="group" aria-label="กรองใบงาน"><button class="chip" data-f="all" aria-pressed="true">ทั้งหมด</button><button class="chip" data-f="today" aria-pressed="false">วันนี้</button><button class="chip" data-f="open" aria-pressed="false">ยังไม่เสร็จ</button><button class="chip" data-f="mine" aria-pressed="false">ของฉัน</button></div>
+      <div class="minebox" id="mineSec"><h3 class="ttl">รอฉันอัปเดต <em id="mineN"></em></h3><div id="mineList"></div></div>
+      <div class="ordhd"><h3 class="ttl">ใบงานในโครงการ <em id="ordN"></em></h3><div class="alerts" id="alerts"></div></div>
       <div id="ordList"></div></section>
   </div>
   <button class="fab" id="fab"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>สร้างใบงาน</button>

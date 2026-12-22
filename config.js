@@ -4,5 +4,5 @@
 window.APP_CONFIG = {
  "apiUrl": "https://script.google.com/macros/s/AKfycbxuvGGlidLuKPO6nxW2zE9suuD4Pow5Z0-lAKu0dwlXimONoUlnPWBfOvI6kW649SVi/exec",
  "liffId": "2013326073-y7u8n0E3",
- "ver": "v79-1"
+ "ver": "v84-1"
 };
