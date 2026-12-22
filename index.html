@@ -102,7 +102,7 @@
   <div class="fsec"><h3>รายละเอียดเพิ่มเติม</h3>
     <div class="fld" id="fldDate"><label for="fDate2">วันที่ทำงาน</label><input type="date" id="fDate2"></div>
     <div class="qsec" role="group" aria-labelledby="qsecT">
-      <div class="qhd" id="qsecT">ปริมาณงาน <span class="help">ไม่บังคับ · ใส่ความกว้างแล้วระบบคำนวณพื้นที่ให้</span></div>
+      <div class="qhd" id="qsecT">ปริมาณงาน <span class="help tipsrc">ไม่บังคับ · ใส่ความกว้างแล้วระบบคำนวณพื้นที่ให้</span></div>
       <div class="qgrid">
         <div class="fld"><label for="fWidth">ความกว้างที่ทำ</label><div class="unit"><input id="fWidth" inputmode="decimal" maxlength="8" placeholder="เช่น 7.00" aria-describedby="fWHint"><span class="sfx" aria-hidden="true">ม.</span></div></div>
         <div class="fld"><label for="fArea">พื้นที่ที่ทำได้</label><div class="unit"><input id="fArea" inputmode="decimal"><select id="fAreaU" aria-label="หน่วยพื้นที่"></select></div></div>
@@ -124,6 +124,80 @@
 <div id="toast" class="hidden" role="status"></div>
 
 <script src="app.js"></script>
+<div id="tipPop" class="tippop hidden" role="tooltip"></div>
+<script>
+/* v87 · ปุ่ม Tips (ⓘ) แทนคำแนะนำใต้ช่อง · กดเพื่อแสดง/ซ่อน · กดที่อื่นหรือ Esc เพื่อปิด · ข้อความเดิมยังอ่านได้ด้วยโปรแกรมอ่านหน้าจอ */
+var TIP_BTN = null;
+function tipClose() { var p = $('#tipPop'); if (!p) return; p.classList.add('hidden'); if (TIP_BTN) TIP_BTN.setAttribute('aria-expanded', 'false'); TIP_BTN = null; }
+function tipOpen(b) {
+  var p = $('#tipPop'), src = document.getElementById(b.dataset.tip); if (!p || !src) return;
+  if (p.parentNode !== document.body) document.body.appendChild(p);
+  if (TIP_BTN === b) { tipClose(); return; } tipClose();
+  p.textContent = src.textContent; p.classList.remove('hidden'); TIP_BTN = b; b.setAttribute('aria-expanded', 'true');
+  var r = b.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 24); p.style.maxWidth = w + 'px';
+  var pw = p.offsetWidth, ph = p.offsetHeight, x = Math.max(12, Math.min(r.left + r.width / 2 - 24, window.innerWidth - pw - 12)), below = r.bottom + 8 + ph < window.innerHeight;
+  p.style.left = x + 'px'; p.style.top = (below ? r.bottom + 8 : r.top - ph - 8) + 'px'; p.classList.toggle('up', !below);
+  p.style.setProperty('--ax', Math.max(12, Math.min(r.left + r.width / 2 - x, pw - 12)) + 'px');
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.tipbtn'); if (b) { e.preventDefault(); e.stopPropagation(); tipOpen(b); return; }
+  if (!e.target.closest('#tipPop')) tipClose();
+}, true);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && TIP_BTN) { var b = TIP_BTN; tipClose(); b.focus(); e.stopPropagation(); } }, true);
+window.addEventListener('scroll', tipClose, true); window.addEventListener('resize', tipClose);
+/* v88 · แปลงคำแนะนำทั้งระบบเป็นปุ่ม Tips (ⓘ): ข้อความที่มี class "tipsrc" และตัวอย่างในช่อง (placeholder "เช่น …")
+   จะถูกซ่อน (ยังอ่านได้ด้วยโปรแกรมอ่านหน้าจอ) แล้ววางปุ่ม ⓘ ไว้ท้ายหัวข้อหรือชื่อช่องที่ใกล้ที่สุด */
+var TIPN = 0, TIP_ICO = '<svg viewBox="0 0 256 256" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></svg>';
+function tipTarget(e) {
+  var to = e.getAttribute('data-tipto'); if (to === 'self') return 'self'; if (to) return document.querySelector(to);
+  var lab = e.closest('label'); if (lab) return tipLabelHead(lab, e);
+  var pe = e.parentElement; if (pe && /(^|\s)(qhd|wghead|dcardh|ttl)(\s|$)/.test(pe.className)) return pe;
+  var lg = e.closest('legend, summary'); if (lg) return lg;
+  for (var p = e.previousElementSibling; p; p = p.previousElementSibling) {
+    if (/^(H1|H2|H3|H4|LEGEND|SUMMARY)$/.test(p.tagName) || (p.tagName === 'B' && /head|hd/.test(p.parentElement.className)) || p.classList.contains('ttl') || p.classList.contains('qhd')) return p;
+    if (p.tagName === 'LABEL') return tipLabelHead(p, e);
+    if (p.tagName === 'DIV' && p.querySelector(':scope > h1, :scope > h2, :scope > h3')) return p.querySelector(':scope > h1, :scope > h2, :scope > h3');
+  }
+  var box = e.parentElement; for (var k = 0; box && k < 4; k++, box = box.parentElement) { var h = box.querySelector(':scope > h1, :scope > h2, :scope > h3, :scope > legend, :scope > .ttl, :scope > div > h2'); if (h && !h.contains(e) && (h.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)) return h; }
+  return null;
+}
+/* หัวข้อของช่อง: span แรก (ถ้าเป็นชื่อช่อง) หรือห่อข้อความนำหน้าช่องกรอก + เครื่องหมาย * ไว้ใน span เดียว */
+function tipLabelHead(lab, e) {
+  var f = lab.firstElementChild;
+  if (f && f.tagName === 'SPAN' && !f.contains(e) && !f.querySelector('input,select,textarea') && !f.classList.contains('tipsrc') && (lab.firstChild === f || !(lab.firstChild.textContent || '').trim())) return f;
+  var w = lab.querySelector(':scope > .tiplh'); if (w) return w;
+  var nodes = [];
+  for (var n = lab.firstChild; n; n = n.nextSibling) {
+    if (n.nodeType === 1 && (/^(INPUT|SELECT|TEXTAREA|DIV|P)$/.test(n.tagName) || n.querySelector('input,select,textarea') || n.classList.contains('tipsrc') || n.classList.contains('hint') || n === e)) break;
+    nodes.push(n);
+  }
+  if (!nodes.some(function (n) { return (n.textContent || '').trim(); })) return lab;
+  w = document.createElement('span'); w.className = 'tiplh'; lab.insertBefore(w, nodes[0]); nodes.forEach(function (n) { w.appendChild(n); });
+  return w;
+}
+function tipName(t) { return (t.textContent || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'คำแนะนำ'; }
+function tipify(root) {
+  root = root || document;
+  root.querySelectorAll('input[placeholder^="เช่น"], textarea[placeholder^="เช่น"]').forEach(function (i) {
+    var lab = i.closest('label') || (i.id && document.querySelector('label[for="' + i.id + '"]')); if (!lab || i.getAttribute('data-tipx')) return;
+    var s = document.createElement('span'); s.className = 'tipsrc'; s.textContent = 'ตัวอย่าง: ' + i.placeholder.replace(/^เช่น\s*/, '');
+    i.setAttribute('data-tipx', i.placeholder); i.removeAttribute('placeholder'); lab.appendChild(s);
+  });
+  root.querySelectorAll('.tipsrc:not([data-tipd])').forEach(function (e) {
+    if (!(e.textContent || '').trim()) return;
+    var t = tipTarget(e); if (!t) return; e.setAttribute('data-tipd', '1');
+    if (!e.id) e.id = 'tipx' + (++TIPN);
+    if (t !== 'self') { var ex = t.querySelector(':scope > .tipbtn'); var src = ex && document.getElementById(ex.dataset.tip); if (src && src !== e) { src.textContent = src.textContent.trim() + ' · ' + e.textContent.trim(); e.classList.add('sr'); return; } }
+    var b = '<button type="button" class="tipbtn" data-tip="' + e.id + '" aria-label="คำแนะนำ: ' + esc(t === 'self' ? 'วิธีใช้' : tipName(t)) + '" aria-expanded="false" aria-controls="tipPop">' + TIP_ICO + '</button>';
+    e.classList.add('sr');
+    if (t === 'self') e.insertAdjacentHTML('beforebegin', b); else t.insertAdjacentHTML(e.getAttribute('data-tippos') === 'after' ? 'afterend' : 'beforeend', b);
+    var c = e.closest('label'); if (c) { var inp = c.querySelector('input, select, textarea'); if (inp) { var d = (inp.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean); if (d.indexOf(e.id) < 0) { d.push(e.id); inp.setAttribute('aria-describedby', d.join(' ')); } } }
+  });
+}
+var TIP_Q = false;
+new MutationObserver(function () { if (TIP_Q) return; TIP_Q = true; requestAnimationFrame(function () { TIP_Q = false; tipify(); }); }).observe(document.body, { childList: true, subtree: true });
+tipify();
+</script>
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });</script>
 </body>
 </html>

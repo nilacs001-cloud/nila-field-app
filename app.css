@@ -208,3 +208,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .fsheet .fquick { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:8px; }
 .fsheet .fquick button { min-height:40px; padding:0 8px; border-radius:6px; font-size:14px; white-space:nowrap; }
 .fsheet .ff2 label { display:flex; flex-direction:column; gap:6px; } .fsheet .ff2 small { font-size:13px; font-weight:500; color:var(--muted); }
+  /* v87 · ปุ่ม Tips */
+  .tipbtn { all:unset; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; margin-left:4px; vertical-align:-5px; border-radius:50%; color:#5C6670; cursor:pointer; }
+  .tipbtn:hover { color:var(--pri); background:var(--pri-weak); } .tipbtn:focus-visible { outline:2px solid var(--pri); outline-offset:1px; } .tipbtn[aria-expanded=true] { color:var(--pri); background:var(--pri-weak); }
+  .tipbtn::after { content:''; position:absolute; width:44px; height:44px; }   /* พื้นที่กดอย่างน้อย 44px */
+  .tipbtn { position:relative; }
+  label > span:has(> .tipbtn), .qhd:has(> .tipbtn) { display:inline-flex; align-items:center; gap:4px; } label > span:has(> .tipbtn)::after { order:1; } label > span:has(> .tipbtn) > .tipbtn { order:2; }
+  .tiplh { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; } .tiplh .tipbtn, label > span:first-child > .tipbtn { margin-left:2px; }
+  .tippop { position:fixed; z-index:400; padding:10px 14px; border-radius:8px; background:#2E2E2E; color:#fff; font-size:13px; line-height:1.55; box-shadow:0 6px 20px rgba(0,0,0,.18); }
+  .tippop.hidden { display:none; }
+  .tippop::before { content:''; position:absolute; top:-6px; left:calc(var(--ax, 16px) - 6px); border:6px solid transparent; border-top:0; border-bottom-color:#2E2E2E; }
+  .tippop.up::before { top:auto; bottom:-6px; border-bottom:0; border-top:6px solid #2E2E2E; }
+.tipbtn { width:44px !important; height:44px !important; margin:0 0 0 -4px !important; vertical-align:middle; } .tipbtn::after { display:none; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.qhd .tipbtn { vertical-align:-5px; }
+.tippop { font-size:14px; }
