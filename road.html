@@ -323,8 +323,8 @@ body{touch-action:manipulation}
 .ps-d{font-size:13px;color:var(--muted);white-space:nowrap}.ps-d.neg{color:#A3261E}.ps-d.pos{color:#0B5A2E}
 .ps-sp{flex:1}
 .ps-btn{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--primary);font-weight:600;white-space:nowrap;cursor:pointer}.ps-btn:hover{background:#F3F6FA}
-.ps-icon{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink)}.ps-icon:hover{background:#F3F6FA}
-.ps-icon .ico-chev{transition:transform .15s}.ps-icon.up .ico-chev{transform:rotate(180deg)}
+.ps-icon{height:36px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:500;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink)}.ps-icon:hover{background:#F3F6FA}
+.ps-icon .ico-chev{transition:transform .15s}.ps-icon.up .ico-chev{transform:rotate(180deg)}.ps-closed .ps-icon{background:var(--primary);border-color:var(--primary);color:#fff}.ps-closed .ps-icon:hover{filter:brightness(.92);background:var(--primary)}
 .ps-btn:focus-visible,.ps-icon:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .ps-body{display:grid;grid-template-columns:minmax(300px,1fr) minmax(340px,1.15fr);grid-template-rows:auto 240px;grid-template-areas:"sum sum" "chart items";gap:12px;padding:12px 16px 16px;box-sizing:border-box}
 .ps-sum{grid-area:sum;display:grid!important;grid-template-columns:minmax(240px,auto) minmax(0,1fr);align-items:center;gap:24px;padding:16px 20px}
@@ -2031,7 +2031,7 @@ function renderStrip() {   // v99 · แผงความคืบหน้า�
   const sg = v => v === null || v === undefined ? '-' : (v > 0 ? '+' : v < 0 ? '−' : '') + (Math.round(Math.abs(v) * 10) / 10) + '%';
   const stl = {ahead:['ok','เร็วกว่าแผน'], ontrack:['ok','ตามแผน'], behind:['bad','ช้ากว่าแผน'], noplan:['','ยังไม่มีแผนงาน'], noboq:['','ยังไม่มี BOQ'], noprice:['warn','BOQ ยังไม่มีราคา']}[P.status] || ['',''];
   const dcls = P.diff === null ? '' : P.diff < -P.tol ? 'neg' : P.diff > P.tol ? 'pos' : '';
-  let open = true; try { open = localStorage.getItem('rp_ps_open') !== '0'; } catch (e) { }
+  const open = true;   // แสดงเต็มเสมอ (ไม่มีย่อ/ขยาย)
   el.replaceChildren(); el.hidden = false; $('app').classList.add('has-ps');
   const bullet = (cls) => {   // bullet bar: ผลงานจริง (แถบ) เทียบแผน (เส้นตั้ง)
     const bar = build('div', 'pgbar ' + (cls || '')), f = build('i'); f.style.width = Math.max(0, Math.min(100, P.actual || 0)) + '%'; bar.append(f);
@@ -2042,15 +2042,8 @@ function renderStrip() {   // v99 · แผงความคืบหน้า�
   // ---- หัวแผง
   const hd = build('div', 'ps-hd'), ttl = build('h2', 'ps-ttl', 'ความคืบหน้าโครงการ'); ttl.id = 'ps-ttl'; el.setAttribute('aria-labelledby', 'ps-ttl');
   hd.append(ttl, build('span', 'ps-tag ' + stl[0], stl[1]));
-  const mini = build('div', 'ps-mini');   // แสดงตอนย่อ
-  if (P.actual !== null) { const a = build('b', '', pc(P.actual)); const dd = build('span', 'ps-d ' + dcls, P.diff === null ? '' : 'แผน ' + pc(P.plan) + ' · ' + sg(P.diff)); mini.append(a, bullet('sm'), dd); }
-  hd.append(mini, build('span', 'ps-sp'));
+  hd.append(build('span', 'ps-sp'));
   hd.append(control('S-Curve ใน Dashboard', () => toParent({type:'dash', code:CTX.project}), 'ps-btn'));
-  const tg = build('button', 'ps-icon'); tg.type = 'button'; tg.setAttribute('aria-controls', 'ps-body');
-  const syncTg = () => { tg.setAttribute('aria-expanded', String(open)); tg.setAttribute('aria-label', open ? 'ย่อแผงความคืบหน้า' : 'ขยายแผงความคืบหน้า'); tg.title = open ? 'ย่อ' : 'ขยาย'; tg.classList.toggle('up', !open); el.classList.toggle('ps-closed', !open); };
-  tg.append(build('span', 'ico ico-chev'));
-  tg.onclick = () => { open = !open; try { localStorage.setItem('rp_ps_open', open ? '1' : '0'); } catch (e) { } body.hidden = !open; syncTg(); psTell(open); if (map) setTimeout(() => map.invalidateSize(), 0); };
-  hd.append(tg);
   // ---- เนื้อหา 3 คอลัมน์
   const body = build('div', 'ps-body'); body.id = 'ps-body'; body.hidden = !open;
   const c1 = build('section', 'ps-card ps-sum');
@@ -2084,7 +2077,7 @@ function renderStrip() {   // v99 · แผงความคืบหน้า�
   if (!(P.planCurve && P.planCurve.length) && !(P.curve || []).some(x => x.pct > 0)) { const e = build('div', 'ps-empty'); e.append(build('b', '', 'ยังไม่มีแผนงาน'), build('span', '', 'ใส่ % แผนสะสมรายเดือนที่ Dashboard › S-Curve › แก้ไขแผนงาน แล้วกราฟจะเทียบผลงานกับแผนให้')); c2.append(e); }
   else c2.append(progCurve(P));
   const c3 = build('section', 'ps-card ps-items'), h3 = build('div', 'ps-ch'); h3.append(build('h3', '', 'รายข้อ BOQ'), build('span', 'ps-sub', 'เรียงตามน้ำหนักมูลค่า')); c3.append(h3, progList(P));
-  body.append(c1, c2, c3); el.append(hd, body); syncTg(); psTell(open);
+  body.append(c1, c2, c3); el.append(hd, body); psTell(open);
   if (map) setTimeout(() => map.invalidateSize(), 0);
 }
 if (CTX.progress) {
