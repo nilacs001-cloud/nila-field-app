@@ -65,7 +65,7 @@ function loadRoadA(code, quiet) {
     var name = (r.projects.filter(function (p) { return p.code === r.project; })[0] || {}).name || r.project || '';
     $('#rProj').textContent = name;
     var html = tpl.replace('__REPORT_DATA__', function () { return rj(r.rows); })
-      .replace('__ROAD_CTX__', function () { return rj({ project: r.project, name: name, projects: r.projects, sets: r.sets, skipped: r.skipped, alignment: r.alignment || null, alignInfo: r.alignInfo || null }); });
+      .replace('__ROAD_CTX__', function () { return rj({ project: r.project, name: name, projects: r.projects, sets: r.sets, skipped: r.skipped, alignment: r.alignment || null, alignInfo: r.alignInfo || null, progress: r.progress || null }); });
     html = html.replace('<head>', '<head><script>window.__rerr=[];addEventListener("error",function(e){__rerr.push((e.message||"ผิดพลาด")+(e.lineno?" (บรรทัด "+e.lineno+")":""))});</script>');
     var f = $('#roadFrame'); f.onload = function () { var w = f.contentWindow, d = f.contentDocument, er = (w && w.__rerr) || [], mp = d && d.getElementById('map');
       if (er.length || !mp) rMsg('แผนที่เปิดไม่สำเร็จ (' + (APPCFG.ver || '') + '): ' + (er[0] || 'หน้าแผนที่ว่าง ' + tpl.length + ' ตัวอักษร') + ' · ส่งภาพหน้าจอนี้ให้ทีม NILA', true); else rMsg(''); }; f.srcdoc = html;

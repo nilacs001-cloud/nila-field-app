@@ -305,6 +305,57 @@ body{touch-action:manipulation}
 .map-left{flex-direction:column;align-items:flex-start}
 .map-left .row{display:flex;gap:6px;align-items:center}
 .ortho{position:relative}
+/* v99 · ปุ่มความคืบหน้า */
+.pg-ico{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;background:#0062D9;color:#fff;font-size:11px;font-weight:700;flex:none}
+.prog-panel{width:360px}
+.pgk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pgk div{background:#F6F7F9;border-radius:6px;padding:8px 10px}.pgk span{display:block;font-size:12px;color:var(--muted)}.pgk b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.pgk .neg b{color:#B3261E}.pgk .pos b{color:#006B38}
+.pgbar{position:relative;height:10px;border-radius:5px;background:#E6EAEE;overflow:visible}.pgbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#0062D9}.pgbar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:#5C6670}
+.pgnote{font-size:12.5px;color:var(--muted);line-height:1.5}
+.pgit{display:grid;gap:8px;margin:0;padding:0;list-style:none}.pgit li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}.pgit .d{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pgit .d b{font-weight:600;margin-right:6px}.pgit .p{font-variant-numeric:tabular-nums;font-weight:600}.pgit .pgbar{grid-column:1/-1;height:6px}.pgit small{grid-column:1/-1;color:var(--muted);font-size:12px}
+.pggo{justify-self:start}.inapp .pggo{display:none}
+.progstrip{grid-column:1/-1;display:flex;flex-direction:column;background:#F4F6F8;border-top:1px solid var(--line);min-height:0;font-variant-numeric:tabular-nums}
+.ps-hd{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:48px;background:#fff;border-bottom:1px solid var(--line)}
+.ps-closed .ps-hd{border-bottom:0}
+.ps-ttl{margin:0;font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap}
+.ps-tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#EEF1F4;color:#3A4148;white-space:nowrap}.ps-tag.bad{background:#FDECEA;color:#A3261E}.ps-tag.ok{background:#E6F4EA;color:#0B5A2E}.ps-tag.warn{background:#FFF4E5;color:#8A4B00}
+.ps-mini{display:none;align-items:center;gap:10px}.ps-closed .ps-mini{display:flex}.ps-mini>b{font-size:18px;font-weight:600}.ps-mini .pgbar{width:140px}
+.ps-d{font-size:13px;color:var(--muted);white-space:nowrap}.ps-d.neg{color:#A3261E}.ps-d.pos{color:#0B5A2E}
+.ps-sp{flex:1}
+.ps-btn{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--primary);font-weight:600;white-space:nowrap;cursor:pointer}.ps-btn:hover{background:#F3F6FA}
+.ps-icon{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink)}.ps-icon:hover{background:#F3F6FA}
+.ps-icon .ico-chev{transition:transform .15s}.ps-icon.up .ico-chev{transform:rotate(180deg)}
+.ps-btn:focus-visible,.ps-icon:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.ps-body{display:grid;grid-template-columns:minmax(300px,1fr) minmax(340px,1.15fr);grid-template-rows:auto 240px;grid-template-areas:"sum sum" "chart items";gap:12px;padding:12px 16px 16px;box-sizing:border-box}
+.ps-sum{grid-area:sum;display:grid!important;grid-template-columns:minmax(240px,auto) minmax(0,1fr);align-items:center;gap:24px;padding:16px 20px}
+.ps-grp{display:grid;grid-template-columns:minmax(300px,1fr) minmax(390px,460px);gap:24px;align-items:center;justify-self:stretch;min-width:0}.ps-chart{grid-area:chart}.ps-items{grid-area:items}.ps-body[hidden]{display:none}
+.ps-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ps-ch{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.ps-ch h3{margin:0;font-size:14px;font-weight:600}.ps-sub{font-size:12px;color:var(--muted)}
+.ps-big{display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center}.ps-big b{grid-row:1/3;font-size:40px;line-height:1;font-weight:700;color:var(--ink)}.ps-big>span{align-self:end}.ps-big span{font-size:12.5px;color:var(--muted)}
+.ps-cmp{display:grid;gap:8px}.ps-cr{display:grid;grid-template-columns:40px 1fr 52px;align-items:center;gap:8px;font-size:12.5px}.ps-cl{color:var(--muted)}.ps-cv{text-align:right;font-weight:600}
+.progstrip .pgbar.tm i{background:#9AA5B1}
+.ps-cmp .ps-scale{margin:0 60px 0 48px}.pgbar.sm{height:6px}
+.progstrip .pgbar{position:relative;height:10px;border-radius:5px;background:#E3E8ED}.progstrip .pgbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#0062D9}.progstrip .pgbar em{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:1px;background:#1F2933}
+.ps-scale{display:flex;justify-content:space-between;margin-top:4px;font-size:11.5px;color:var(--muted)}
+.ps-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.ps-stats small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ps-stats div{background:#F6F8FA;border-radius:6px;padding:6px 10px}.ps-stats dt{font-size:12px;color:var(--muted)}.ps-stats dd{margin:0;font-size:16px;font-weight:600}
+.ps-stats .neg dd{color:#A3261E}.ps-stats .pos dd{color:#0B5A2E}
+.ps-notes li{padding:2px 8px;border-radius:4px;background:#F1F3F5;color:#3A4148;font-size:12px}.ps-notes li.w{background:#FFF4E5;color:#8A4B00}
+.ps-notes{margin:2px 0 0;align-self:start;display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none;font-size:12px;color:var(--muted);line-height:1.5;overflow:auto}
+.ps-lg{display:flex;gap:12px;margin-left:auto;font-size:12px;color:var(--muted)}.ps-lg span{display:inline-flex;align-items:center;gap:5px}.ps-lg i{display:inline-block;width:16px;height:0;border-top:2.5px solid #0062D9}.ps-lg i.lg-p{border-top:2px dashed #8A949C}.ps-lg i.lg-t{width:0;height:12px;border-top:0;border-left:1.5px dashed #B3261E}
+.ps-chart .ps-svg{width:100%;flex:1 1 0;min-height:0;height:0}
+.ps-empty{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:8px 4px;font-size:13px;color:var(--muted)}.ps-empty b{color:var(--ink);font-size:14px}
+.ps-rows{list-style:none;margin:0 -14px;padding:0 14px;overflow:auto;flex:1;min-height:0}
+.ps-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:7px 0;border-top:1px solid #EEF0F2}.ps-row:first-child{border-top:0}
+.ps-rl{display:flex;gap:8px;min-width:0;font-size:13px}.ps-rl b{flex:none;font-weight:600}.ps-rd{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3A4148}
+.ps-rp{font-size:13px;font-weight:600;text-align:right}
+.ps-row .pgbar{grid-column:1/-1;height:6px}.ps-row small{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.ps-icon .ico-chev{transition:none}}
+.app.has-ps>.map-col,.app.has-ps>.side{overflow:hidden;min-height:0}
+.app.has-ps{height:auto;grid-template-rows:calc(100dvh - var(--head) - var(--tb,60px) - 56px) auto}   /* แผนที่สูงเท่าเดิม · แผงความคืบหน้าอยู่ถัดลงไป (เลื่อนลงดู) */
+@media(min-width:821px){#prog{display:none!important}}
+@media(max-width:1280px){.ps-sum{grid-template-columns:1fr!important}.ps-grp{justify-self:stretch;grid-template-columns:minmax(260px,1fr) minmax(360px,1.2fr)}}
+@media(max-width:820px){.progstrip{display:none!important}}
+
 .ortho-chip{display:flex;align-items:center;gap:7px;background:#16302bf0;color:#fff;border-color:#16302b;border-radius:6px;min-height:36px;padding:3px 12px;font-size:14px;box-shadow:0 2px 8px #0003}
 .ortho-chip[aria-expanded=true]{background:#0e5e57}
 .ortho-chip .cal-ico{font-size:14px}
@@ -649,6 +700,10 @@ b,strong{font-weight:600}
             </div>
           </div>
         </div>
+        <div class="ortho prog" id="prog" hidden>
+          <button type="button" class="ortho-chip" id="prog-btn" aria-expanded="false" aria-controls="prog-panel"><span class="pg-ico" aria-hidden="true">%</span><span><span class="lbl2">ความคืบหน้า</span> <span id="prog-label">-</span></span><span class="ico ico-chev" aria-hidden="true"></span></button>
+          <div class="ortho-panel prog-panel" id="prog-panel" hidden role="dialog" aria-label="ความคืบหน้าโครงการ"></div>
+        </div>
         <button type="button" class="mc-hd" id="legend-min" aria-expanded="true" aria-controls="legend"><span>สถานะงาน</span><i class="chev" aria-hidden="true"></i></button>
         <div class="legend" id="legend" aria-label="สัญลักษณ์สถานะ"></div>
       </div>
@@ -685,6 +740,7 @@ b,strong{font-weight:600}
     </div>
     <div class="side-body" id="side-body"></div>
   </aside>
+  <section class="progstrip" id="progstrip" hidden aria-label="ความคืบหน้าโครงการ"></section>
 </div>
 
 
@@ -1875,10 +1931,173 @@ function makeSampleOrtho() {   // ภาพจำลองแนวถนนส�
   ctx.globalCompositeOperation = 'destination-in'; path(); ctx.strokeStyle = '#000'; ctx.lineWidth = 210; ctx.stroke();
   orthos.push({id:'SAMPLE', day:parseDay('2026-09-28'), name:'ตัวอย่าง', url:c.toDataURL('image/png'), bounds:b, epsg:4326, sample:true});
 }
+function renderProg() {   // v99 · ความคืบหน้าถ่วงมูลค่า + รายข้อ BOQ (จากระบบ OCR)
+  const P = CTX.progress; if (!P) return;
+  const pc = v => v === null || v === undefined ? '-' : (Math.round(v * 10) / 10).toLocaleString('en-US') + '%';
+  const sg = v => v === null || v === undefined ? '-' : (v > 0 ? '+' : v < 0 ? '−' : '') + (Math.round(Math.abs(v) * 10) / 10) + '%';
+  const st = {ahead:'เร็วกว่าแผน', ontrack:'ตามแผน', behind:'ช้ากว่าแผน', noplan:'ยังไม่มีแผนงาน', noboq:'ยังไม่มี BOQ', noprice:'BOQ ยังไม่มีราคา'}[P.status] || '';
+  $('prog-label').textContent = pc(P.actual) + (st ? ' · ' + st : '');
+  const box = $('prog-panel'); box.replaceChildren();
+  const hd = build('div', 'op-head'); hd.append(build('b', '', 'ความคืบหน้า (ถ่วงมูลค่า)'), build('span', 'subtle', CTX.name || CTX.project)); box.append(hd);
+  if (P.actual === null) { box.append(build('p', 'pgnote', P.status === 'noprice' ? 'BOQ ยังไม่มีราคาต่อหน่วย จึงยังคำนวณ % ถ่วงมูลค่าไม่ได้ · ใส่ราคาที่ระบบ OCR › Master Data › โครงการ › BOQ' : 'ยังไม่มี BOQ ของโครงการนี้ · ใส่ที่ระบบ OCR › Master Data › โครงการ › BOQ')); }
+  else {
+    const k = build('div', 'pgk'), cell = (l, v, c) => { const d = build('div', c || ''); d.append(build('span', '', l), build('b', '', v)); return d; };
+    k.append(cell('ผลงานจริง', pc(P.actual)), cell('ตามแผน ณ วันนี้', pc(P.plan)), cell('ต่างจากแผน', sg(P.diff), P.diff < -P.tol ? 'neg' : P.diff > P.tol ? 'pos' : '')); box.append(k);
+    const bar = build('div', 'pgbar'); bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', 'ผลงานจริง ' + pc(P.actual) + (P.plan === null ? '' : ' แผน ' + pc(P.plan)));
+    const f = build('i'); f.style.width = Math.max(0, Math.min(100, P.actual)) + '%'; bar.append(f);
+    if (P.plan !== null) { const m = build('em'); m.style.left = 'calc(' + Math.max(0, Math.min(100, P.plan)) + '% - 1px)'; bar.append(m); }
+    box.append(bar);
+    const notes = [];
+    if (P.base && !P.base.draft) notes.push('นับต่อจากยอดยกมา ' + pc(P.base.pct) + ' ณ ' + dateBE(parseDay(P.base.cutoff)) + (P.base.est ? ' (ยอดประมาณ)' : ''));
+    if (P.time) notes.push('เวลาที่ใช้ไป ' + Math.round(P.time.used / P.time.days * 100) + '% (' + P.time.used + ' / ' + P.time.days + ' วัน)');
+    if (P.pending && P.pending.rows) notes.push('ใบงานรอตรวจ ' + P.pending.rows + ' Report ยังไม่นับ');
+    if (P.unpriced) notes.push('ข้อ BOQ ไม่มีราคา ' + P.unpriced + ' ข้อ ไม่รวมใน %');
+    if (notes.length) box.append(build('p', 'pgnote', notes.join(' · ')));
+  }
+  box.append(build('b', '', 'S-Curve'), progCurve(P, 340, 170));
+  const its = (P.items || []).filter(it => it.qty > 0).sort((a, b) => (b.w || 0) - (a.w || 0));
+  if (its.length) {
+    box.append(build('b', '', 'รายข้อ BOQ (เรียงตามน้ำหนักมูลค่า)'));
+    const ul = build('ul', 'pgit');
+    for (const it of its) {
+      const li = build('li'), d = build('span', 'd'); d.append(build('b', '', it.code), document.createTextNode(it.desc)); d.title = it.code + ' ' + it.desc;
+      const b2 = build('div', 'pgbar'), f2 = build('i'); f2.style.width = Math.max(0, Math.min(100, it.pct || 0)) + '%'; b2.append(f2);
+      li.append(d, build('span', 'p', pc(it.pct)), b2, build('small', '', it.manual ? 'บันทึก % เอง' : (it.done || 0).toLocaleString('en-US') + ' / ' + it.qty.toLocaleString('en-US') + ' ' + (it.unit || '') + (it.w !== null ? ' · น้ำหนัก ' + pc(it.w) : ' · ไม่มีราคา')));
+      ul.append(li);
+    }
+    box.append(ul);
+    if (P.base && P.base.est) box.append(build('p', 'pgnote', 'ใช้ยอดประมาณ % รวม · % รายข้อแสดงเฉพาะงานหลังวันตัดยอด'));
+  }
+  box.append(control('เปิด S-Curve ใน Dashboard', () => toParent({type:'dash', code:CTX.project}), 'pggo'));
+}
+function toggleProg(open) {
+  const p = $('prog-panel'), show = open ?? p.hidden;
+  p.hidden = !show; $('prog-btn').setAttribute('aria-expanded', String(show));
+  if (show) { toggleOrthoPanel(false); closeCal(false); }
+}
+const PS_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+/** S-Curve เล็ก: แผน (เส้นประ) · จริง (เส้นทึบ) · วันนี้ · วันตัดยอด */
+function progCurve(P, W = 560, H = 190) {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), el = (t, a, txt) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; return e; };
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'ps-svg'); svg.setAttribute('role', 'img');
+  const ms = [...new Set([...(P.planCurve || []).map(x => x.m), ...(P.curve || []).map(x => x.m)])].sort();
+  if (!ms.length) { svg.append(el('text', {x: W / 2, y: H / 2, 'text-anchor': 'middle', fill: '#6B7780', 'font-size': 13}, 'ยังไม่มีแผนงานหรือผลงาน')); svg.setAttribute('aria-label', 'ยังไม่มีข้อมูล S-Curve'); return svg; }
+  const L = 34, R = 10, T = 12, B = 24, n = ms.length, idx = Object.fromEntries(ms.map((m, i) => [m, i + 1]));
+  const X = i => L + (W - L - R) * i / n, Y = v => T + (H - T - B) * (1 - v / 100);
+  for (const v of [0, 25, 50, 75, 100]) { svg.append(el('line', {x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#E6EAEE'})); svg.append(el('text', {x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: '#6B7780', 'font-size': 10}, v + '%')); }
+  const step = Math.max(1, Math.ceil(n / 8));
+  ms.forEach((m, i) => { if (i % step === 0 || i === n - 1) svg.append(el('text', {x: (X(i) + X(i + 1)) / 2, y: H - 7, 'text-anchor': 'middle', fill: '#6B7780', 'font-size': 10}, PS_M[+m.slice(5, 7) - 1] + String(+m.slice(0, 4) + 543).slice(2))); });
+  if (P.planCurve && P.planCurve.length) {
+    const pp = P.planCurve.slice().sort((a, b) => a.m < b.m ? -1 : 1);
+    svg.append(el('path', {d: 'M' + X(idx[pp[0].m] - 1) + ' ' + Y(0) + pp.map(x => ' L' + X(idx[x.m]) + ' ' + Y(x.pct)).join(''), fill: 'none', stroke: '#8A949C', 'stroke-width': 2, 'stroke-dasharray': '6 4'}));
+  }
+  const td = P.today, tm = td && td.slice(0, 7);
+  const dayX = iso => { const i = idx[iso.slice(0, 7)]; if (!i) return null; const dm = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7), 0)).getUTCDate(); return X(i - 1) + (X(i) - X(i - 1)) * (+iso.slice(8, 10)) / dm; };
+  const BS = P.base && !P.base.draft ? P.base : null;
+  if (BS) { const cx = dayX(BS.cutoff); if (cx !== null) { svg.append(el('line', {x1: cx, x2: cx, y1: T, y2: Y(0), stroke: '#6B4FA1', 'stroke-width': 1.5})); svg.append(el('text', {x: cx + 3, y: T + 10, fill: '#6B4FA1', 'font-size': 10}, 'ตัดยอด')); } }
+  if (td) { const tx = dayX(td); if (tx !== null) { svg.append(el('line', {x1: tx, x2: tx, y1: T, y2: Y(0), stroke: '#B3261E', 'stroke-width': 1, 'stroke-dasharray': '3 3'})); svg.append(el('text', {x: tx - 3, y: T + 10, 'text-anchor': 'end', fill: '#B3261E', 'font-size': 10}, 'วันนี้')); } }
+  const pts = (P.curve || []).filter(x => x.pct !== null && x.pct !== undefined);
+  const PX = x => x.m === tm ? (dayX(td) ?? X(idx[x.m])) : X(idx[x.m]);
+  if (pts.length) {
+    const hp = pts.filter(x => x.hist), mp = pts.filter(x => !x.hist);
+    if (hp.length) svg.append(el('path', {d: 'M' + X(idx[hp[0].m] - 1) + ' ' + Y(0) + hp.concat(mp.slice(0, 1)).map(x => ' L' + PX(x) + ' ' + Y(x.pct)).join(''), fill: 'none', stroke: '#0062D9', 'stroke-width': 2, 'stroke-dasharray': '5 4'}));
+    if (mp.length) svg.append(el('path', {d: (hp.length || BS ? 'M' + PX(mp[0]) + ' ' + Y(mp[0].pct) : 'M' + X(idx[mp[0].m] - 1) + ' ' + Y(0) + ' L' + PX(mp[0]) + ' ' + Y(mp[0].pct)) + mp.slice(1).map(x => ' L' + PX(x) + ' ' + Y(x.pct)).join(''), fill: 'none', stroke: '#0062D9', 'stroke-width': 2.4, 'stroke-linejoin': 'round'}));
+    for (const x of pts) { const c = el('circle', {cx: PX(x), cy: Y(x.pct), r: 3.5, fill: x.hist ? '#fff' : '#0062D9', stroke: x.hist ? '#0062D9' : '#fff', 'stroke-width': 1.5}); c.append(el('title', {}, (x.hist ? 'ประวัติ ' : 'ผลงานจริง ') + PS_M[+x.m.slice(5, 7) - 1] + ' ' + (+x.m.slice(0, 4) + 543) + ': ' + (Math.round(x.pct * 10) / 10) + '%')); svg.append(c); }
+  }
+  svg.setAttribute('aria-label', 'S-Curve ผลงานจริง ' + (P.actual === null ? '-' : Math.round(P.actual * 10) / 10 + '%') + (P.plan === null ? '' : ' เทียบแผน ' + Math.round(P.plan * 10) / 10 + '%'));
+  return svg;
+}
+function progList(P) {   // รายข้อ BOQ แนวตั้ง เรียงตามน้ำหนักมูลค่า
+  const pc = v => v === null || v === undefined ? '-' : (Math.round(v * 10) / 10).toLocaleString('en-US') + '%';
+  const its = (P.items || []).filter(it => it.qty > 0).sort((a, b) => (b.w || 0) - (a.w || 0));
+  if (!its.length) { const e = build('div', 'ps-empty'); e.append(build('b', '', 'ยังไม่มีรายการ BOQ'), build('span', '', 'ใส่ที่ระบบ OCR › Master Data › โครงการ › BOQ')); return e; }
+  const ul = build('ul', 'ps-rows');
+  for (const it of its) {
+    const li = build('li', 'ps-row'), l = build('div', 'ps-rl'), d = build('span', 'ps-rd', it.desc); d.title = it.desc;
+    l.append(build('b', '', it.code), d);
+    const bar = build('div', 'pgbar'), f = build('i'); f.style.width = Math.max(0, Math.min(100, it.pct || 0)) + '%'; bar.append(f);
+    li.append(l, build('span', 'ps-rp', pc(it.pct)), bar, build('small', '', it.manual ? 'บันทึก % เอง' + (it.w !== null ? ' · น้ำหนัก ' + pc(it.w) : '') : (it.done || 0).toLocaleString('en-US') + ' / ' + it.qty.toLocaleString('en-US') + ' ' + (it.unit || '') + ' · ' + (it.w !== null ? 'น้ำหนัก ' + pc(it.w) : 'ไม่มีราคา')));
+    ul.append(li);
+  }
+  return ul;
+}
+function psTell(open) {   // บอกหน้าหลักว่าแผงล่างสูงเท่าไร (ให้ปุ่มสร้างใบงานไม่ทับ)
+  requestAnimationFrame(() => { const t = $('progstrip').getBoundingClientRect().top; toParent({type:'ps', open, h: Math.max(0, Math.round(innerHeight - t))}); });
+}
+for (const ev of ['resize', 'scroll']) addEventListener(ev, () => { if (CTX.progress && !$('progstrip').hidden) psTell(!$('ps-body').hidden); }, {passive:true});
+function renderStrip() {   // v99 · แผงความคืบหน้าด้านล่าง (จอคอม): สรุป · S-Curve · รายข้อ BOQ · ย่อ/ขยายได้ · มือถือใช้ปุ่ม + แผง
+  const P = CTX.progress, el = $('progstrip'); if (!P) return;
+  const pc = v => v === null || v === undefined ? '-' : (Math.round(v * 10) / 10).toLocaleString('en-US') + '%';
+  const sg = v => v === null || v === undefined ? '-' : (v > 0 ? '+' : v < 0 ? '−' : '') + (Math.round(Math.abs(v) * 10) / 10) + '%';
+  const stl = {ahead:['ok','เร็วกว่าแผน'], ontrack:['ok','ตามแผน'], behind:['bad','ช้ากว่าแผน'], noplan:['','ยังไม่มีแผนงาน'], noboq:['','ยังไม่มี BOQ'], noprice:['warn','BOQ ยังไม่มีราคา']}[P.status] || ['',''];
+  const dcls = P.diff === null ? '' : P.diff < -P.tol ? 'neg' : P.diff > P.tol ? 'pos' : '';
+  let open = true; try { open = localStorage.getItem('rp_ps_open') !== '0'; } catch (e) { }
+  el.replaceChildren(); el.hidden = false; $('app').classList.add('has-ps');
+  const bullet = (cls) => {   // bullet bar: ผลงานจริง (แถบ) เทียบแผน (เส้นตั้ง)
+    const bar = build('div', 'pgbar ' + (cls || '')), f = build('i'); f.style.width = Math.max(0, Math.min(100, P.actual || 0)) + '%'; bar.append(f);
+    if (P.plan !== null) { const m = build('em'); m.style.left = 'calc(' + Math.max(0, Math.min(100, P.plan)) + '% - 1.5px)'; bar.append(m); }
+    bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', 'ผลงานจริง ' + pc(P.actual) + (P.plan === null ? ' · ยังไม่มีแผนงาน' : ' · แผน ' + pc(P.plan)));
+    return bar;
+  };
+  // ---- หัวแผง
+  const hd = build('div', 'ps-hd'), ttl = build('h2', 'ps-ttl', 'ความคืบหน้าโครงการ'); ttl.id = 'ps-ttl'; el.setAttribute('aria-labelledby', 'ps-ttl');
+  hd.append(ttl, build('span', 'ps-tag ' + stl[0], stl[1]));
+  const mini = build('div', 'ps-mini');   // แสดงตอนย่อ
+  if (P.actual !== null) { const a = build('b', '', pc(P.actual)); const dd = build('span', 'ps-d ' + dcls, P.diff === null ? '' : 'แผน ' + pc(P.plan) + ' · ' + sg(P.diff)); mini.append(a, bullet('sm'), dd); }
+  hd.append(mini, build('span', 'ps-sp'));
+  hd.append(control('S-Curve ใน Dashboard', () => toParent({type:'dash', code:CTX.project}), 'ps-btn'));
+  const tg = build('button', 'ps-icon'); tg.type = 'button'; tg.setAttribute('aria-controls', 'ps-body');
+  const syncTg = () => { tg.setAttribute('aria-expanded', String(open)); tg.setAttribute('aria-label', open ? 'ย่อแผงความคืบหน้า' : 'ขยายแผงความคืบหน้า'); tg.title = open ? 'ย่อ' : 'ขยาย'; tg.classList.toggle('up', !open); el.classList.toggle('ps-closed', !open); };
+  tg.append(build('span', 'ico ico-chev'));
+  tg.onclick = () => { open = !open; try { localStorage.setItem('rp_ps_open', open ? '1' : '0'); } catch (e) { } body.hidden = !open; syncTg(); psTell(open); if (map) setTimeout(() => map.invalidateSize(), 0); };
+  hd.append(tg);
+  // ---- เนื้อหา 3 คอลัมน์
+  const body = build('div', 'ps-body'); body.id = 'ps-body'; body.hidden = !open;
+  const c1 = build('section', 'ps-card ps-sum');
+  if (P.actual === null) {
+    const e = build('div', 'ps-empty'); e.append(build('b', '', P.status === 'noprice' ? 'BOQ ยังไม่มีราคาต่อหน่วย' : 'ยังไม่มี BOQ'), build('span', '', P.status === 'noprice' ? 'ใส่ราคาที่ Master Data › โครงการ › BOQ แล้ว % จะคำนวณให้เอง' : 'ใส่ที่ Master Data › โครงการ › BOQ')); c1.append(e);
+  } else {   // แถวสรุปเต็มความกว้าง: ตัวเลขหลัก · แถบเทียบ (ผลงาน vs แผน vs เวลา) · KPI · หมายเหตุ
+    const big = build('div', 'ps-big'); big.append(build('b', '', pc(P.actual)), build('span', '', 'ผลงานจริง · ถ่วงมูลค่า')); c1.append(big);
+    const grp = build('div', 'ps-grp');
+    const cmp = build('div', 'ps-cmp'), row = (lbl, v, cls, mk) => {
+      const r = build('div', 'ps-cr'), bar = build('div', 'pgbar ' + cls), f = build('i'); f.style.width = Math.max(0, Math.min(100, v || 0)) + '%'; bar.append(f);
+      if (mk !== null && mk !== undefined) { const m = build('em'); m.style.left = 'calc(' + Math.max(0, Math.min(100, mk)) + '% - 1.5px)'; m.title = 'แผน ' + pc(mk); bar.append(m); }
+      bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', lbl + ' ' + pc(v) + (mk !== null && mk !== undefined ? ' · แผน ' + pc(mk) : ''));
+      r.append(build('span', 'ps-cl', lbl), bar, build('span', 'ps-cv', v === null || v === undefined ? '-' : pc(v))); return r;
+    };
+    cmp.append(row('ผลงาน', P.actual, '', P.plan), row('เวลา', P.time ? P.time.used / P.time.days * 100 : null, 'tm', null));
+    const sc = build('div', 'ps-scale'); sc.append(build('span', '', '0%'), build('span', '', P.plan === null ? 'ยังไม่มีแผนงาน' : '│ = แผน ณ วันนี้ ' + pc(P.plan)), build('span', '', '100%')); cmp.append(sc); grp.append(cmp);
+    const st = build('dl', 'ps-stats'), add = (k, v, c, sub) => { const w = build('div', c || ''); w.append(build('dt', '', k), build('dd', '', v)); if (sub) w.append(build('small', '', sub)); st.append(w); };
+    add('ต่างจากแผน', P.diff === null ? '-' : sg(P.diff), dcls, P.diff === null ? 'ยังไม่มีแผน' : stl[1]);
+    add('ตามแผน ณ วันนี้', pc(P.plan), '', P.plan === null ? 'ใส่แผนที่ Dashboard' : '');
+    add('เวลาที่ใช้ไป', P.time ? pc(P.time.used / P.time.days * 100) : '-', '', P.time ? P.time.used + ' / ' + P.time.days + ' วัน' : 'ยังไม่มีแผน');
+    grp.append(st);
+    const notes = [];
+    if (P.base && !P.base.draft) notes.push('นับต่อจากยอดยกมา ' + pc(P.base.pct) + ' ณ ' + dateBE(parseDay(P.base.cutoff)) + (P.base.est ? ' (ประมาณ)' : ''));
+    if (P.unpriced) notes.push('ข้อ BOQ ไม่มีราคา ' + P.unpriced + ' ข้อ (ไม่รวมใน %)');
+    if (P.pending && P.pending.rows) notes.push('ใบงานรอตรวจ ' + P.pending.rows + ' Report ยังไม่นับ');
+    if (notes.length) { const ul = build('ul', 'ps-notes'); for (const n of notes) ul.append(build('li', n.indexOf('ไม่มีราคา') >= 0 || n.indexOf('รอตรวจ') >= 0 ? 'w' : '', n)); big.append(ul); }
+    c1.append(grp);
+  }
+  const c2 = build('section', 'ps-card ps-chart'), h2 = build('div', 'ps-ch'); h2.append(build('h3', '', 'S-Curve'));
+  const lg = build('div', 'ps-lg'); lg.innerHTML = '<span><i class="lg-a"></i>ผลงานจริง</span><span><i class="lg-p"></i>แผนงาน</span><span><i class="lg-t"></i>วันนี้</span>'; h2.append(lg); c2.append(h2);
+  if (!(P.planCurve && P.planCurve.length) && !(P.curve || []).some(x => x.pct > 0)) { const e = build('div', 'ps-empty'); e.append(build('b', '', 'ยังไม่มีแผนงาน'), build('span', '', 'ใส่ % แผนสะสมรายเดือนที่ Dashboard › S-Curve › แก้ไขแผนงาน แล้วกราฟจะเทียบผลงานกับแผนให้')); c2.append(e); }
+  else c2.append(progCurve(P));
+  const c3 = build('section', 'ps-card ps-items'), h3 = build('div', 'ps-ch'); h3.append(build('h3', '', 'รายข้อ BOQ'), build('span', 'ps-sub', 'เรียงตามน้ำหนักมูลค่า')); c3.append(h3, progList(P));
+  body.append(c1, c2, c3); el.append(hd, body); syncTg(); psTell(open);
+  if (map) setTimeout(() => map.invalidateSize(), 0);
+}
+if (CTX.progress) {
+  $('prog').hidden = false; renderProg(); renderStrip();
+  $('prog-btn').onclick = e => { e.stopPropagation(); toggleProg(); };
+  $('prog-panel').addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', () => { if (!$('prog-panel').hidden) toggleProg(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('prog-panel').hidden) { toggleProg(false); $('prog-btn').focus(); } });
+}
 function toggleOrthoPanel(open) {
   const p = $('ortho-panel'), show = open ?? p.hidden;
   p.hidden = !show; $('ortho-btn').setAttribute('aria-expanded', String(show));
-  if (show) { renderOrthoList(); closeCal(false); }
+  if (show) { renderOrthoList(); closeCal(false); if ($('prog-panel') && !$('prog-panel').hidden) toggleProg(false); }
 }
 $('ortho-btn').onclick = e => { e.stopPropagation(); toggleOrthoPanel(); };
 $('ortho-panel').addEventListener('click', e => e.stopPropagation());
