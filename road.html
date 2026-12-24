@@ -572,7 +572,7 @@ b,strong{font-weight:600}
 .photo-pin .pp-n{position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#0062D9;color:#fff;font-size:12px;font-weight:600;line-height:20px;text-align:center;border:2px solid #fff}
 .photo-pin.active .pp-face{outline:3px solid var(--hl);outline-offset:1px}
 /* v62 · รายการจากฟอร์มที่ NILA ยังไม่ยืนยัน · ใช้สีเตือนเดียวกับ pill.pending */
-.pill.uc{background:#FFF4E5;color:#8A4B00;border:1px solid #F5C98B}.tl-item.is-uc{border-style:dashed}
+.pill.uc{background:#FFF4E5;color:#8A4B00;border:1px solid #F5C98B}.pill.base{background:#F1ECF8;color:#4B3480;border:1px solid #CDBFE6}.tl-item.is-base{border-style:dashed;border-color:#CDBFE6}.tl-item.is-uc{border-style:dashed}
 
 /* v76 · ตรวจตาม UI/UX Pro Max: ปุ่มเล็กให้แตะง่ายขึ้น (อย่างน้อย 44px) */
 #prev,#next{min-width:44px;min-height:44px}
@@ -876,6 +876,7 @@ const rawReports = JSON.parse($('report-data').textContent);
 rawReports.forEach(r => { if (!r.fileId && r.photos && r.photos.length) r.fileId = 'FORM:' + r.photos.join(','); });
 const isFormEv = id => /^FORM:/.test(id || '');
 const ucPill = r => r.unconfirmed ? build('span', 'pill uc', 'ยังไม่ยืนยัน') : null;
+const basePill = () => build('span', 'pill base', 'ยอดยกมา');   // v97 · งานที่ทำก่อนใช้ระบบ
 // v59 · ขอให้หน้าหลักโหลดหลักฐานเตรียมไว้เบื้องหลัง (รายงานล่าสุดก่อน) → กดดูแล้วขึ้นทันที
 setTimeout(() => { const ids = rawReports.slice().sort((a, b) => (b.day || 0) - (a.day || 0)).map(r => r.fileId).filter(Boolean); if (ids.length) toParent({type:'evidPrefetch', fileIds:ids}); }, 1200);
 const CTX = JSON.parse($('road-ctx').textContent);   // {project, name, projects:[{code,name,rows}], sets:[...], skipped}
@@ -965,7 +966,10 @@ function splitSegments(layer, side, latest, [start, end]) {
   for (const it of [...reports.map(r => ({from:r.start, to:r.end})), ...plans]) for (const v of [it.from, it.to]) if (v > start && v < end) lim.add(v);
   const pos = [...lim].sort((a,b) => a - b);
   return pos.slice(0, -1).map((from, i) => {
-    const to = pos[i + 1], rows = reports.filter(r => r.start < to && r.end > from).sort(byLatest);
+    const to = pos[i + 1];
+    let rows = reports.filter(r => r.start < to && r.end > from).sort(byLatest);
+    const bs = rows.filter(r => r.base);   // v97 · ช่วงยอดยกมา: รายงานหลังวันตัดยอดชนะ · รายงานก่อนวันตัดยอดไม่ใช้กำหนดสถานะ
+    if (bs.length) { const cut = Math.max(...bs.map(r => r.day)), post = rows.filter(r => !r.base && r.day > cut); rows = post.length ? post : bs; }
     const plan = plans.some(p => p.from < to && p.to > from);
     const active = rows.find(r => statusKey(r.status) === 'doing') || rows[0];
     return {layer, side, from, to, ids:rows.map(r => r.id), kind:active ? statusKey(active.status) : plan ? 'planned' : 'empty'};
@@ -1126,7 +1130,7 @@ function highlightSpans() {
   if (state.seg) return [state.seg];
   return (state.focus || []).flatMap(r => r.sides.map(side => ({side, from:r.start, to:r.end})));
 }
-const pointsFor = rows => rows.map(row => ({row, loc:locationAt((row.start + row.end) / 2)})).filter(it => it.loc);
+const pointsFor = rows => rows.filter(r => !r.base).map(row => ({row, loc:locationAt((row.start + row.end) / 2)})).filter(it => it.loc);
 function clusters(items, project) {
   const sets = [];
   for (const it of items) { const [x, y] = project(it.loc), f = sets.find(s => Math.hypot(x - s.x, y - s.y) < 60); if (f) f.items.push(it); else sets.push({x, y, loc:it.loc, items:[it]}); }
@@ -1156,6 +1160,11 @@ function drawMap() {
     const line = L.polyline(path, {color, weight:seg.kind === 'empty' ? 4 : 7, opacity:(seg.kind === 'empty' ? .75 : 1) * dim, dashArray:seg.kind === 'empty' ? '4 6' : null}).addTo(geometry);
     L.polyline(path, {color:'#000', opacity:0, weight:22}).on('click', () => selectSegment(seg)).bindTooltip(seg.side + ' · ' + spanLabel(seg) + ' · ' + statusStyle[seg.kind].label, {sticky:true}).addTo(geometry);
     line.on('click', () => selectSegment(seg));
+  }
+  // v97 · ช่วงยอดยกมา: ลายขีดสีขาวทับเส้นสถานะ แยกจากงานที่บันทึกผ่านระบบ
+  for (const r of latest.filter(x => x.base && layerMatch(x))) for (const side of r.sides) {
+    if (r.end <= mapExtent[0] || r.start >= mapExtent[1]) continue;
+    L.polyline(offsetPath(lineBetween(Math.max(r.start, mapExtent[0]), Math.min(r.end, mapExtent[1])), side), {color:'#fff', weight:2.5, opacity:.95, dashArray:'2 7', interactive:false}).addTo(geometry);
   }
   // ป้าย STA ทุก 1 กม. (ข้ามป้ายที่ชิดกันเกินไป)
   let last = null;
@@ -1251,7 +1260,7 @@ function stepCard(d) {
 function setSheet(s) { state.sheet = s; $('side').classList.toggle('half', s === 'half'); $('side').classList.toggle('full', s === 'full'); }
 // ---------- แถบสรุป ----------
 function renderSummary(latest, history) {
-  const win = inWindow(history), lat = latest.filter(layerMatch);
+  const win = inWindow(history).filter(r => !r.base), lat = latest.filter(r => layerMatch(r) && !r.base);   // v97 · ไม่นับยอดยกมาเป็น Report
   const done = lat.filter(r => statusKey(r.status) === 'done').length, doing = lat.filter(r => statusKey(r.status) === 'doing').length;
   const pend = lat.filter(r => r.layer === PENDING).length, notes = win.filter(hasNote).length;
   const items = [[lat.length, 'Report', ''], [win.length, 'ครั้งที่รายงานในช่วง', ''], [done, 'Report เสร็จสิ้น', ''], [doing, 'Report กำลังดำเนินงาน', ''], [notes, 'หมายเหตุในช่วง', ''], [pend, 'รอข้อมูลชั้นถนน', pend ? 'warn' : '']];
@@ -1264,7 +1273,8 @@ function renderSummary(latest, history) {
 function renderLegend() {
   const kinds = ['done','doing','planned','empty'].concat(state.mode === 'demo' && state.layer === ALL ? ['partial'] : []);
   $('legend').replaceChildren(...kinds.map(k => { const s = build('span'); s.append(build('i', 'swatch ' + k), document.createTextNode(statusStyle[k].label)); return s; }),
-    (() => { const s = build('span'); const i = build('i', 'swatch'); i.style.background = '#f5c542'; s.append(i, document.createTextNode('ช่วงที่เลือก')); return s; })());
+    (() => { const s = build('span'); const i = build('i', 'swatch'); i.style.background = '#f5c542'; s.append(i, document.createTextNode('ช่วงที่เลือก')); return s; })(),
+    ...(groups[state.mode].some(r => r.base) ? [(() => { const s = build('span'); const i = build('i', 'swatch'); i.style.background = 'repeating-linear-gradient(90deg,#008043 0 3px,#fff 3px 6px)'; s.append(i, document.createTextNode('ยอดยกมา')); return s; })()] : []));
 }
 // ---------- Activity Timeline ----------
 function statusPill(r) { return build('span', 'pill ' + statusKey(r.status), r.status); }
@@ -1276,14 +1286,16 @@ function timelineItem(r, onClick) {
   const b = control('', onClick, 'tl-item' + (r.key === state.active ? ' active' : '') + (k === 'doing' ? ' flag-doing' : ''));
   if (k === 'doing') b.append(build('span', 'tl-flag', 'กำลังดำเนินงาน'));
   if (r.unconfirmed) b.classList.add('is-uc');
+  if (r.base) b.classList.add('is-base');
   const when = build('div', 'tl-when'); when.append(build('b', '', shortBE(r.day)), build('span', '', r.time ? r.time + ' น.' : '—'));
   const tiles = build('div', 'tl-tiles');
   tiles.append(tile('Report', r.id, 'ครั้ง ' + r.round), tile('STA · ' + r.sides.join('+'), sta(r.start), 'ถึง ' + sta(r.end), 'st-' + k));
   const ev = build('div', 'tl-ev'); const th = build('span', 'tl-thumb'); const img = build('img'); img.alt = ''; const ex = r.fileId && evid.get(r.fileId), real = ex && ex.state === 'ok' && ex.items.length;
   img.src = real ? ex.items[0].url : mockImage(r, true); if (r.fileId) img.dataset.evid = r.fileId;
-  th.append(img); ev.append(th, build('small', '', real ? 'รูปถ่าย' : r.fileId ? 'หลักฐาน' : 'ตัวอย่าง'));
+  th.append(img); ev.append(th, build('small', '', r.base ? 'ยอดยกมา' : real ? 'รูปถ่าย' : r.fileId ? 'หลักฐาน' : 'ตัวอย่าง'));
   const foot = build('div', 'tl-foot');
   if (r.unconfirmed) foot.append(ucPill(r));
+  if (r.base) foot.append(basePill());
   foot.append(build('span', 'work', r.work), build('span', 'dot ' + k, r.status), (r.layer === PENDING ? build('span', 'pill pending', r.layer) : build('span', 'tag', cleanLayer(r.layer))));
   if (hasNote(r)) { const n = build('span', 'tl-note'); n.append(build('span', 'ico ico-note'), document.createTextNode(r.note.trim())); foot.append(n); }
   b.append(when, tiles, ev, foot);
@@ -1298,7 +1310,7 @@ function renderTimeline(latest, history) {
   if (state.seg) {
     sf.replaceChildren(build('span', '', 'กรองตามช่วง ' + spanLabel(state.seg) + ' · ' + state.seg.side), control('✕ ล้าง', clearSegment));
   }
-  const lat = latest.filter(layerMatch), nDone = lat.filter(r => statusKey(r.status) === 'done').length;
+  const lat = latest.filter(r => layerMatch(r) && !r.base), nDone = lat.filter(r => statusKey(r.status) === 'done').length;
   const sc = build('b', 'num', String(nDone)); sc.append(build('small', '', ' / ' + lat.length));
   $('score').replaceChildren(build('span', 'lbl', 'Report เสร็จสิ้น'), sc);
   const carding = Boolean(state.active && activeRow());
@@ -1337,7 +1349,7 @@ function renderCard(latest, history) {
   const head = build('div', 'card-head'); const ht = build('div');
   const h3 = build('h3', 'num', r.id); h3.append(build('small', '', 'ครั้งที่ ' + r.round));
   ht.append(build('span', 'lbl', 'Report'), h3, build('p', '', r.work));
-  const hr = build('div', 'card-head-r'); if (r.unconfirmed) hr.append(ucPill(r)); hr.append(statusPill(r));
+  const hr = build('div', 'card-head-r'); if (r.unconfirmed) hr.append(ucPill(r)); if (r.base) hr.append(basePill()); hr.append(statusPill(r));
   const x = control('', closeCard, 'card-close'); x.setAttribute('aria-label', 'ปิด กลับไปรายการ (Esc)'); x.title = 'กลับไปรายการ (Esc)'; x.append(build('span', 'ico ico-x'));
   hr.append(x); head.append(ht, hr);
   const cb = build('div', 'card-body');
