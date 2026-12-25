@@ -343,6 +343,14 @@ body{touch-action:manipulation}
 .ps-notes{margin:2px 0 0;align-self:start;display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none;font-size:12px;color:var(--muted);line-height:1.5;overflow:auto}
 .ps-lg{display:flex;gap:12px;margin-left:auto;font-size:12px;color:var(--muted)}.ps-lg span{display:inline-flex;align-items:center;gap:5px}.ps-lg i{display:inline-block;width:16px;height:0;border-top:2.5px solid #0062D9}.ps-lg i.lg-p{border-top:2px dashed #8A949C}.ps-lg i.lg-t{width:0;height:12px;border-top:0;border-left:1.5px dashed #B3261E}
 .ps-chart .ps-svg{width:100%;flex:1 1 0;min-height:0;height:0}
+.ps-cvw{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;border-radius:6px}
+.ps-cvw.ps-click{cursor:zoom-in}.ps-cvw.ps-click:hover{background:#F7FAFE}.ps-cvw.ps-click:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.ps-zoom{position:absolute;right:6px;top:2px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;background:#fff;border:1px solid var(--line);font-size:12px;color:var(--primary);opacity:0;transition:opacity .12s;pointer-events:none}.ps-zoom svg{width:14px;height:14px}
+.ps-cvw.ps-click:hover .ps-zoom,.ps-cvw.ps-click:focus-visible .ps-zoom{opacity:1}
+.ps-noplan{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px;font-size:13px;color:var(--muted);cursor:default}.ps-noplan b{color:var(--ink);font-size:14px}
+.ps-noplan.on-chart{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px rgba(30,42,58,.08)}
+.ps-planbtn{margin-top:4px;height:40px;padding:0 20px;border:0;border-radius:6px;background:var(--primary);color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.ps-planbtn:hover{filter:brightness(.92)}.ps-planbtn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.ps-zoom{transition:none}}
 .ps-empty{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:8px 4px;font-size:13px;color:var(--muted)}.ps-empty b{color:var(--ink);font-size:14px}
 .ps-rows{list-style:none;margin:0 -14px;padding:0 14px;overflow:auto;flex:1;min-height:0}
 .ps-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:7px 0;border-top:1px solid #EEF0F2}.ps-row:first-child{border-top:0}
@@ -1985,8 +1993,13 @@ function progCurve(P, W = 560, H = 190) {
   const L = 34, R = 10, T = 12, B = 24, n = ms.length, idx = Object.fromEntries(ms.map((m, i) => [m, i + 1]));
   const X = i => L + (W - L - R) * i / n, Y = v => T + (H - T - B) * (1 - v / 100);
   for (const v of [0, 25, 50, 75, 100]) { svg.append(el('line', {x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#E6EAEE'})); svg.append(el('text', {x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: '#6B7780', 'font-size': 10}, v + '%')); }
-  const step = Math.max(1, Math.ceil(n / 8));
-  ms.forEach((m, i) => { if (i % step === 0 || i === n - 1) svg.append(el('text', {x: (X(i) + X(i + 1)) / 2, y: H - 7, 'text-anchor': 'middle', fill: '#6B7780', 'font-size': 10}, PS_M[+m.slice(5, 7) - 1] + String(+m.slice(0, 4) + 543).slice(2))); });
+  const cx = i => (X(i) + X(i + 1)) / 2, GAP = 46, lastX = cx(n - 1);   // ป้ายเดือน: เว้นระยะขั้นต่ำ ไม่ให้ทับกัน (แสดงเดือนแรกและเดือนสุดท้ายเสมอ)
+  let prevX = -1e9;
+  ms.forEach((m, i) => {
+    const x = cx(i), last = i === n - 1;
+    if (!last && (x - prevX < GAP || lastX - x < GAP)) return;
+    prevX = x; svg.append(el('text', {x, y: H - 7, 'text-anchor': n === 1 ? 'middle' : i === 0 ? 'start' : last ? 'end' : 'middle', fill: '#6B7780', 'font-size': 10}, PS_M[+m.slice(5, 7) - 1] + String(+m.slice(0, 4) + 543).slice(2)));
+  });
   if (P.planCurve && P.planCurve.length) {
     const pp = P.planCurve.slice().sort((a, b) => a.m < b.m ? -1 : 1);
     svg.append(el('path', {d: 'M' + X(idx[pp[0].m] - 1) + ' ' + Y(0) + pp.map(x => ' L' + X(idx[x.m]) + ' ' + Y(x.pct)).join(''), fill: 'none', stroke: '#8A949C', 'stroke-width': 2, 'stroke-dasharray': '6 4'}));
@@ -2074,8 +2087,23 @@ function renderStrip() {   // v99 · แผงความคืบหน้า�
   }
   const c2 = build('section', 'ps-card ps-chart'), h2 = build('div', 'ps-ch'); h2.append(build('h3', '', 'S-Curve'));
   const lg = build('div', 'ps-lg'); lg.innerHTML = '<span><i class="lg-a"></i>ผลงานจริง</span><span><i class="lg-p"></i>แผนงาน</span><span><i class="lg-t"></i>วันนี้</span>'; h2.append(lg); c2.append(h2);
-  if (!(P.planCurve && P.planCurve.length) && !(P.curve || []).some(x => x.pct > 0)) { const e = build('div', 'ps-empty'); e.append(build('b', '', 'ยังไม่มีแผนงาน'), build('span', '', 'ใส่ % แผนสะสมรายเดือนที่ Dashboard › S-Curve › แก้ไขแผนงาน แล้วกราฟจะเทียบผลงานกับแผนให้')); c2.append(e); }
-  else c2.append(progCurve(P));
+  const hasPlan = !!(P.planCurve && P.planCurve.length), hasAct = (P.curve || []).some(x => x.pct > 0);
+  const cvw = build('div', 'ps-cvw');
+  if (hasPlan || hasAct) {
+    cvw.append(progCurve(P));
+    const goDash = () => toParent({type:'dash', code:CTX.project});
+    cvw.classList.add('ps-click'); cvw.tabIndex = 0; cvw.setAttribute('role', 'link'); cvw.setAttribute('aria-label', 'เปิด S-Curve ขนาดใหญ่ใน Dashboard'); cvw.title = 'คลิกเพื่อดู S-Curve ขนาดใหญ่ใน Dashboard';
+    cvw.addEventListener('click', goDash); cvw.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goDash(); } });
+    const hint = build('span', 'ps-zoom'); hint.innerHTML = '<svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Zm112,0a8,8,0,0,1-8,8H120v24a8,8,0,0,1-16,0V120H80a8,8,0,0,1,0-16h24V80a8,8,0,0,1,16,0v24h24A8,8,0,0,1,152,112Z"/></svg>ดูขนาดใหญ่'; cvw.append(hint);
+  }
+  if (!hasPlan) {   // โครงการใหม่ยังไม่ลงแผนงาน → ข้อความกลางกราฟ + ปุ่มไปใส่แผนงาน (เฉพาะผู้มีสิทธิ์แก้)
+    const ov = build('div', 'ps-noplan' + (hasAct ? ' on-chart' : ''));
+    ov.append(build('b', '', 'ยังไม่มีแผนงาน'), build('span', '', P.canPlan ? 'ใส่ % แผนสะสมรายเดือน แล้วกราฟจะเทียบผลงานกับแผนให้' : 'ให้ผู้ดูแลระบบใส่แผนงานใน Dashboard › S-Curve'));
+    if (P.canPlan) { const pb = control('ใส่แผนงาน', e => { e.stopPropagation(); toParent({type:'plan', code:CTX.project}); }, 'ps-planbtn'); ov.append(pb); }
+    ov.addEventListener('click', e => e.stopPropagation());
+    cvw.append(ov);
+  }
+  c2.append(cvw);
   const c3 = build('section', 'ps-card ps-items'), h3 = build('div', 'ps-ch'); h3.append(build('h3', '', 'รายข้อ BOQ'), build('span', 'ps-sub', 'เรียงตามน้ำหนักมูลค่า')); c3.append(h3, progList(P));
   body.append(c1, c2, c3); el.append(hd, body); psTell(open);
   if (map) setTimeout(() => map.invalidateSize(), 0);
