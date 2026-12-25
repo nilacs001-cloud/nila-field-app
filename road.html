@@ -862,6 +862,14 @@ b,strong{font-weight:600}
 #map-wrap .legend { border-top:0; padding-top:4px; }
 #map-wrap .map-left.mc-min .legend { display:none; }
 #map-wrap .map-left.mc-min { width:auto; min-width:250px; }
+
+/* v109 · กรอบซ้ายบนกว้างคงที่ทั้งตอนพับ/กาง · ปุ่มภาพแผนที่บรรทัดเดียว · ตัวอย่างสีเป็นเส้นแบบบนแผนที่ */
+@media (min-width:821px) { #map-wrap .map-left, #map-wrap .map-left.mc-min { width:300px; min-width:0; } #map-wrap .ortho-chip { width:100%; } }
+#map-wrap .ortho-chip { white-space:nowrap; overflow:hidden; }
+#map-wrap .ortho-chip > span:not(.ico) { min-width:0; overflow:hidden; text-overflow:ellipsis; flex:1 1 auto; text-align:left; }
+#map-wrap .legend .swatch.lgs { width:16px; height:5px; border:0; border-radius:3px; }
+#map-wrap .legend .swatch.lg-hl { height:10px; background:#f5c542; border-radius:5px; }
+#map-wrap .legend .lg-wide { grid-column:1 / -1; }
 #map-wrap .mt-body { display:flex; flex-direction:column; gap:10px; }
 #map-wrap .map-tools.mt-card { gap:8px; padding:6px 12px 12px; }
 #map-wrap .map-tools.mt-card #tools-min { margin:0 -6px; width:calc(100% + 12px); }
@@ -930,7 +938,8 @@ const statusStyle = {
   done:{label:'เสร็จสิ้น', color:'#008043'}, doing:{label:'กำลังดำเนินงาน', color:'#a76320'},
   planned:{label:'ยังไม่เริ่ม', color:'#677fbd'}, empty:{label:'ไม่มีข้อมูล', color:'#9daea5'}, other:{label:'สถานะอื่น', color:'#775495'}
 };
-const statusKey = v => v === 'เสร็จสิ้น' ? 'done' : v === 'กำลังดำเนินงาน' ? 'doing' : 'other';
+// v109 (109ก-2) · ผลตรวจ: "ผ่าน" นับเป็นเสร็จสิ้น · "ไม่ผ่าน" นับเป็นกำลังดำเนินงาน (ต้องแก้แล้วตรวจใหม่)
+const statusKey = v => { v = String(v || '').trim(); return v === 'เสร็จสิ้น' || v === 'ผ่าน' ? 'done' : v === 'กำลังดำเนินงาน' || v === 'ไม่ผ่าน' ? 'doing' : 'other'; };
 const ALL = '__all__';
 const PENDING = 'รอข้อมูลชั้นถนน';
 const demoLayers = ['คันทาง / ดินถม','ลูกรัง','Subbase','Base','ผิวทาง'];   // ล่าง → บน (ตัวอย่าง ลำดับจริงใช้ของระบบเดิม)
@@ -1334,11 +1343,16 @@ function renderSummary(latest, history) {
   strip.append(scope);
   $('mobile-kpis').replaceChildren(...items.slice(0, 4).concat([items[5]]).map(([v, l]) => { const s = build('span'); s.append(build('b', '', String(v) + ' '), document.createTextNode(l)); return s; }));
 }
-function renderLegend() {
-  const kinds = ['done','doing','planned','empty'].concat(state.mode === 'demo' && state.layer === ALL ? ['partial'] : []);
-  $('legend').replaceChildren(...kinds.map(k => { const s = build('span'); s.append(build('i', 'swatch ' + k), document.createTextNode(statusStyle[k].label)); return s; }),
-    (() => { const s = build('span'); const i = build('i', 'swatch'); i.style.background = '#f5c542'; s.append(i, document.createTextNode('ช่วงที่เลือก')); return s; })(),
-    ...(groups[state.mode].some(r => r.base) ? [(() => { const s = build('span'); const i = build('i', 'swatch'); i.style.background = 'repeating-linear-gradient(90deg,#008043 0 3px,#fff 3px 6px)'; s.append(i, document.createTextNode('ยอดยกมา')); return s; })()] : []));
+function renderLegend(latest) {
+  // v109 · สีในคำอธิบาย = สีเส้นบนแผนที่จริง และแสดงทุกสีที่มีบนแผนที่ตอนนี้ (รวม "สถานะอื่น")
+  const segs = latest && map ? mapSegments(latest) : [], have = new Set(segs.map(x => x.kind));
+  const kinds = ['done','doing','planned','empty'].concat(['partial','other'].filter(k => have.has(k) || (k === 'partial' && state.mode === 'demo' && state.layer === ALL)));
+  const others = latest ? [...new Set(latest.filter(r => layerMatch(r) && statusKey(r.status) === 'other').map(r => String(r.status || '').trim() || 'ไม่ระบุสถานะ'))] : [];
+  const sw = k => { const i = build('i', 'swatch lgs'); const c = statusStyle[k].color; i.style.background = k === 'empty' ? 'repeating-linear-gradient(90deg,' + c + ' 0 4px,transparent 4px 7px)' : c; return i; };
+  const lab = k => k === 'other' && others.length ? 'สถานะอื่น (' + others.slice(0, 2).join(', ') + (others.length > 2 ? ' +' + (others.length - 2) : '') + ')' : statusStyle[k].label;
+  $('legend').replaceChildren(...kinds.map(k => { const s = build('span' + '', k === 'other' ? 'lg-wide' : ''); s.append(sw(k), document.createTextNode(lab(k))); if (k === 'other' && others.length) s.title = 'สถานะที่ไม่ใช่ "เสร็จสิ้น" หรือ "กำลังดำเนินงาน": ' + others.join(', '); return s; }),
+    (() => { const s = build('span'); const i = build('i', 'swatch lgs lg-hl'); s.append(i, document.createTextNode('ช่วงที่เลือก')); return s; })(),
+    ...(groups[state.mode].some(r => r.base) ? [(() => { const s = build('span'); const i = build('i', 'swatch lgs'); i.style.background = 'repeating-linear-gradient(90deg,#008043 0 3px,#fff 3px 6px)'; s.append(i, document.createTextNode('ยอดยกมา')); return s; })()] : []));
 }
 // ---------- Activity Timeline ----------
 function statusPill(r) { return build('span', 'pill ' + statusKey(r.status), r.status); }
@@ -1615,8 +1629,8 @@ function updateView() {
   for (const [id, on] of [['show-pins', state.pins], ['show-notes', state.notes], ['street', state.base === 'street'], ['satellite', state.base === 'satellite']]) $(id).setAttribute('aria-pressed', String(on));
   $('map-banner').textContent = state.mode === 'demo' ? 'ข้อมูลจำลองทั้งหมด (ทดสอบชั้นถนน)' : SAMPLE_ALIGN ? 'ข้อมูลจาก OCR · แนวถนน ตำแหน่ง และหลักฐาน ยังเป็นตัวอย่าง'
     : 'ข้อมูลจาก OCR · แนวถนนจริง (' + (CTX.alignInfo && CTX.alignInfo.source || 'Master Data') + ')' + (CTX.alignInfo && CTX.alignInfo.confirmed ? '' : ' · ทิศ STA ยังไม่ยืนยัน') + ' · ภาพหลักฐานเป็นตัวอย่าง';
-  renderLegend(); renderSummary(latest, history);
-  ensureMap(); drawMap();
+  renderSummary(latest, history);
+  ensureMap(); drawMap(); renderLegend(latest);
   renderTimeline(latest, history);
 }
 function changeSource(mode) {
@@ -1910,7 +1924,9 @@ function selectOrtho(id, fit = false) {
 }
 function renderOrthoList() {
   const o = orthos.find(x => x.id === state.ortho);
-  $('ortho-label').textContent = o ? dateBE(o.day) + (o.sample ? ' (ตัวอย่าง)' : o.type === 'tiles' && !o.url ? (o.preview ? (o.mids && o.mids.length ? ' (ซูมเข้าเห็นภาพละเอียด)' : ' (ภาพย่อ)') : ' (รอ tiles)') : '') : 'ไม่แสดง';
+  const ohint = o ? (o.sample ? 'ตัวอย่าง' : o.type === 'tiles' && !o.url ? (o.preview ? (o.mids && o.mids.length ? 'ซูมเข้าเพื่อดูภาพละเอียด' : 'ภาพย่อ') : 'รอ tiles') : '') : '';
+  $('ortho-btn').title = 'ภาพจาก QGIS ' + (o ? dateBE(o.day) + (ohint ? ' · ' + ohint : '') : 'ไม่แสดง');
+  $('ortho-label').textContent = o ? dateBE(o.day) + (o.sample ? ' (ตัวอย่าง)' : o.type === 'tiles' && !o.url ? (o.preview ? (o.mids && o.mids.length ? '' : ' (ภาพย่อ)') : ' (รอ tiles)') : '') : 'ไม่แสดง';
   const item = (id, title, sub, onDel) => {
     const b = control('', () => selectOrtho(id, id !== null), 'ortho-item'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(state.ortho === id));
     b.append(build('span', 'radio'), build('span', 't', title));
