@@ -449,6 +449,7 @@ body{touch-action:manipulation}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .rp-empty{position:fixed;inset:var(--head) 0 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--bg);text-align:center;padding:24px;z-index:3000}
 .rp-empty b{font-size:16px}
+.rp-empty-map{width:min(860px,100%);height:min(52vh,460px);margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 
 /* ===== v47 · NILA CI (เดียวกับระบบ OCR) ===== */
 :root{--bg:#F5F5F5;--ink:#2E2E2E;--muted:#5C6670;--primary:#0062D9;--deep:#1E2A3A;--line:#E0E0E0;--soft:#EAF2FD;--ok:#008043;--amber:#8A4B00;--warn:#FFF3E0;--hl:#FFA726}
@@ -1001,8 +1002,19 @@ $('proj').replaceChildren(...CTX.projects.map(p => { const o = build('option', '
 $('proj').value = CTX.project; $('op-proj').textContent = CTX.name || CTX.project;
 $('proj').onchange = () => toParent({type:'project', code:$('proj').value});
 if (!rawReports.length) {
-  const e = build('div', 'rp-empty'); e.append(build('b', '', CTX.projects.length ? 'ยังไม่มีรายงานที่ยืนยันแล้วของโครงการนี้' : 'ยังไม่มีโครงการที่คุณดูได้'),
-    build('span', 'subtle', 'Road Project ใช้เฉพาะแถวที่ยืนยันเข้า Excel แล้ว และต้องมี STA เริ่ม–จบ กับวันที่'));
+  // v111 · โครงการที่ยังไม่มีรายงาน: บอกว่าต้องทำอะไรต่อ + แผนที่ตำแหน่งโครงการ (แนวถนน หรือพิกัดโครงการ)
+  const e = build('div', 'rp-empty'), al = Array.isArray(CTX.alignment) && CTX.alignment.length > 1 ? CTX.alignment : null, loc = Array.isArray(CTX.loc) ? CTX.loc : null;
+  e.append(build('b', '', CTX.projects.length ? 'ยังไม่มีรายงานของโครงการนี้' : 'ยังไม่มีโครงการที่มีรายงาน'),
+    build('span', 'subtle', 'แผนที่งานจะขึ้นเมื่อมีรายงานที่ยืนยันแล้ว (ต้องมีวันที่ และ STA เริ่ม–จบ) · เริ่มได้จากปุ่ม "สร้างใบงาน" หรืออัปโหลด PDF'));
+  if (CTX.projects.length && !al) e.append(build('span', 'subtle', loc ? 'โครงการนี้มีพิกัดแล้ว แต่ยังไม่มีแนวถนน · ตั้งแนวถนนได้ที่ Master Data › โครงการ › ตั้งแนวถนน' : 'ยังไม่มีพิกัดและแนวถนน · ใส่ได้ที่ Master Data › โครงการ'));
+  if (al || loc) {
+    const box = build('div', 'rp-empty-map'); box.id = 'rp-empty-map'; box.setAttribute('aria-label', al ? 'แนวถนนของโครงการ' : 'ตำแหน่งโครงการ'); e.append(box);
+    const draw = () => { if (!window.L) return setTimeout(draw, 200); const m = L.map(box, {zoomControl:true, attributionControl:true});
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Esri, Maxar'}).addTo(m);
+      if (al) { const ln = L.polyline(al.map(p => [p[1], p[2]]), {color:'#f5c542', weight:6}).addTo(m); m.fitBounds(ln.getBounds(), {padding:[30, 30]}); }
+      else { L.circleMarker(loc, {radius:9, color:'#fff', weight:3, fillColor:'#0062D9', fillOpacity:1}).addTo(m).bindTooltip(CTX.name || CTX.project, {permanent:true, direction:'top', offset:[0, -10]}); m.setView(loc, 15); } };
+    draw();
+  }
   document.body.append(e);
   throw new Error('ROAD_EMPTY');
 }
