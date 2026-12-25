@@ -907,6 +907,11 @@ b,strong{font-weight:600}
   .inapp #map-wrap .map-tools.mt-card:not(.mc-min) .mt-body { grid-template-columns:1fr auto; }
   .inapp #map-wrap .map-tools.mt-card:not(.mc-min) { width:min(320px, calc(100% - 16px)); box-shadow:0 8px 24px rgba(0,0,0,.18); }
 }
+/* ชั้นถนนตามข้อ BOQ */
+.section-muted{color:var(--muted)!important;margin:2px 0 0}
+.section-layer{padding:8px 10px;font-size:13px;grid-template-columns:22px minmax(0,1fr) auto;gap:6px 10px;border:1px solid transparent;border-radius:6px}.section-layer .layer-state{font-size:12px;white-space:nowrap}
+.section-layer.is-current{border-color:#0062D9;background:#EAF2FD}
+.tag-lay{border-color:#0062D9;background:#EAF2FD;color:#004AA6}.tag-none{color:var(--muted)}.card-lay{margin-top:6px}
 </style>
 
 
@@ -941,7 +946,26 @@ const statusStyle = {
 // v109 (109ก-2) · ผลตรวจ: "ผ่าน" นับเป็นเสร็จสิ้น · "ไม่ผ่าน" นับเป็นกำลังดำเนินงาน (ต้องแก้แล้วตรวจใหม่)
 const statusKey = v => { v = String(v || '').trim(); return v === 'เสร็จสิ้น' || v === 'ผ่าน' ? 'done' : v === 'กำลังดำเนินงาน' || v === 'ไม่ผ่าน' ? 'doing' : 'other'; };
 const ALL = '__all__';
-const PENDING = 'รอข้อมูลชั้นถนน';
+const PENDING = 'รอจับคู่ BOQ', NOLAYER = 'ไม่ใช่งานชั้นถนน', BASELAYER = 'ยอดยกมา (ไม่แยกชั้น)';
+/* 111ก · ชั้นถนนของใบงาน: ใช้ข้อ BOQ ที่จับคู่ไว้ก่อน (r.boq) → ช่อง "ชั้นถนน" ในใบงาน (r.layer) → รอจับคู่ · ไม่เดาจากข้อความงาน
+ * เรียงบน → ล่าง · CTX.boqItems = [{code, desc}] ของโครงการ (ไม่มี = ใช้ทุกชั้นยกเว้นผิวคอนกรีต) */
+const LAYER_DEFS = [
+  {name:'Wearing Course', boq:/^4\.3\(4/, txt:/wearing/i, mat:['#373c3e','asphalt']},
+  {name:'Binder Course', boq:/^4\.3\(3/, txt:/binder/i, mat:['#4b5254','asphalt']},
+  {name:'ผิวทางคอนกรีต', boq:/^4\.9\(1\)/, txt:/jpcp|ผิวคอนกรีต|ผิวทางคอนกรีต/i, mat:['#b4b7b2','asphalt'], rigid:true},
+  {name:'Subbase', boq:/^3\.1(\(|$)/, txt:/sub\s*-?\s*base|รองพื้นทาง/i, mat:['#9b9182','gravel']},
+  {name:'Base', boq:/^3\.2(\(|$)/, txt:/base|พื้นทาง/i, mat:['#7a8382','gravel']},
+  {name:'วัสดุคัดเลือก', boq:/^2\.4(\(|$)/, txt:/คัดเลือก|selected/i, mat:['#a47d57','gravel']},
+  {name:'ดินถมคันทาง', boq:/^2\.3\(1/, txt:/ดินถม|คันทาง|embankment/i, mat:['#805e41','earth']}
+];
+const LAYER_ORDER = ['Wearing Course','Binder Course','ผิวทางคอนกรีต','Base','Subbase','วัสดุคัดเลือก','ดินถมคันทาง'];
+const layerDef = name => LAYER_DEFS.find(d => d.name === name);
+function resolveLayer(r) {
+  const code = String(r.boq || '').trim(), text = cleanLayer(r.layer);
+  if (code && code !== '-') { const d = LAYER_DEFS.find(x => x.boq.test(code)); return {layer:d ? d.name : NOLAYER, laySrc:'ข้อ BOQ ' + code}; }
+  if (text && text !== '-') { const d = LAYER_DEFS.find(x => x.txt.test(text)); return {layer:d ? d.name : text, laySrc:'ช่องชั้นถนนในใบงาน'}; }
+  return code === '-' ? {layer:NOLAYER, laySrc:'ตั้งไว้ว่าไม่นับเข้า BOQ'} : {layer:PENDING, laySrc:''};
+}
 const demoLayers = ['คันทาง / ดินถม','ลูกรัง','Subbase','Base','ผิวทาง'];   // ล่าง → บน (ตัวอย่าง ลำดับจริงใช้ของระบบเดิม)
 const sideLabels = {LT:'ฝั่งซ้าย (LT)', RT:'ฝั่งขวา (RT)'};
 const rawReports = JSON.parse($('report-data').textContent);
@@ -999,13 +1023,17 @@ const rawDemo = demoEntries.map(([id,i,side,from,to,offset,kind]) => {
 });
 function normalize(r) {
   const sides = ['LT','RT'].filter(s => r.side.includes(s));
-  return {...r, sides, layer:r.layer || PENDING, start:meters(r.from), end:meters(r.to), day:parseDay(r.date), key:r.id + '/' + r.round};
+  return {...r, sides, ...(r.type === 'งานจำลอง' ? {layer:r.layer, laySrc:''} : r.base ? {layer:BASELAYER, laySrc:'ยอดยกมา ณ วันตัดยอด (ไม่แยกชั้น)'} : resolveLayer(r)), start:meters(r.from), end:meters(r.to), day:parseDay(r.date), key:r.id + '/' + r.round};
 }
 const groups = {reports:rawReports.map(normalize), demo:rawDemo.map(normalize)};
 const state = {mode:'reports', start:minDate, end:maxDate, day:maxDate, preset:'all', layer:ALL, base:'street',
   pins:true, notes:true, chip:'all', seg:null, active:null, sheet:'peek', play:null, cal:null, sectionSide:null};
 
-const layers = () => state.mode === 'demo' ? demoLayers : [PENDING];
+// ชั้นที่โครงการมีจริงตาม BOQ (บน → ล่าง) + ชื่อชั้นอื่นที่พิมพ์ในใบงาน + ไม่ใช่งานชั้นถนน / รอจับคู่ (เฉพาะที่มีใบงาน)
+const projLayers = (() => { const it = CTX.boqItems || [], set = LAYER_ORDER.filter(n => it.some(b => layerDef(n).boq.test(String(b.code || '')))); return set.length ? set : LAYER_ORDER.filter(n => !layerDef(n).rigid); })();
+const realLayers = (() => { const have = [...new Set(groups.reports.map(r => r.layer))], tail = [BASELAYER, NOLAYER, PENDING].filter(x => have.includes(x)); return [...projLayers, ...have.filter(x => !projLayers.includes(x) && !tail.includes(x)), ...tail]; })();
+const layers = () => state.mode === 'demo' ? demoLayers : realLayers;
+const layTag = r => r.layer === PENDING ? build('span', 'pill pending', PENDING) : build('span', 'tag' + (r.layer === NOLAYER ? ' tag-none' : ' tag-lay'), r.layer);
 const layerMatch = r => state.layer === ALL || r.layer === state.layer;
 const byLatest = (a,b) => b.day - a.day || (b.time || '').localeCompare(a.time || '') || b.round.localeCompare(a.round, undefined, {numeric:true}) || a.id.localeCompare(b.id);
 const unique = rows => [...new Map(rows.map(r => [r.key, r])).values()];
@@ -1336,7 +1364,7 @@ function renderSummary(latest, history) {
   const win = inWindow(history).filter(r => !r.base), lat = latest.filter(r => layerMatch(r) && !r.base);   // v97 · ไม่นับยอดยกมาเป็น Report
   const done = lat.filter(r => statusKey(r.status) === 'done').length, doing = lat.filter(r => statusKey(r.status) === 'doing').length;
   const pend = lat.filter(r => r.layer === PENDING).length, notes = win.filter(hasNote).length;
-  const items = [[lat.length, 'Report', ''], [win.length, 'ครั้งที่รายงานในช่วง', ''], [done, 'Report เสร็จสิ้น', ''], [doing, 'Report กำลังดำเนินงาน', ''], [notes, 'หมายเหตุในช่วง', ''], [pend, 'รอข้อมูลชั้นถนน', pend ? 'warn' : '']];
+  const items = [[lat.length, 'Report', ''], [win.length, 'ครั้งที่รายงานในช่วง', ''], [done, 'Report เสร็จสิ้น', ''], [doing, 'Report กำลังดำเนินงาน', ''], [notes, 'หมายเหตุในช่วง', ''], [pend, 'รอจับคู่ BOQ', pend ? 'warn' : '']];
   const strip = $('summary'); strip.replaceChildren();
   for (const [v, l, c] of items) { const k = build('div', 'kpi ' + c); k.append(build('b', '', String(v)), build('span', '', l)); strip.append(k); }
   const scope = build('div', 'scope'); scope.append(build('div', '', 'ช่วง ' + dateBE(state.start) + ' – ' + dateBE(state.day)), build('div', '', 'สถานะ = ครั้งล่าสุดของแต่ละ Report'));
@@ -1374,7 +1402,7 @@ function timelineItem(r, onClick) {
   const foot = build('div', 'tl-foot');
   if (r.unconfirmed) foot.append(ucPill(r));
   if (r.base) foot.append(basePill());
-  foot.append(build('span', 'work', r.work), build('span', 'dot ' + k, r.status), (r.layer === PENDING ? build('span', 'pill pending', r.layer) : build('span', 'tag', cleanLayer(r.layer))));
+  foot.append(build('span', 'work', r.work), build('span', 'dot ' + k, r.status), layTag(r));
   if (hasNote(r)) { const n = build('span', 'tl-note'); n.append(build('span', 'ico ico-note'), document.createTextNode(r.note.trim())); foot.append(n); }
   b.append(when, tiles, ev, foot);
   b.setAttribute('aria-label', 'รายงาน ' + r.id + ' ครั้ง ' + r.round + ' ' + dateBE(r.day) + ' ' + r.status + ' STA ' + spanLabel({from:r.start, to:r.end}));
@@ -1426,7 +1454,7 @@ function renderCard(latest, history) {
   const card = build('article', 'card');
   const head = build('div', 'card-head'); const ht = build('div');
   const h3 = build('h3', 'num', r.id); h3.append(build('small', '', 'ครั้งที่ ' + r.round));
-  ht.append(build('span', 'lbl', 'Report'), h3, build('p', '', r.work));
+  ht.append(build('span', 'lbl', 'Report'), h3, build('p', '', r.work), build('div', 'card-lay')); ht.lastChild.append(layTag(r));
   const hr = build('div', 'card-head-r'); if (r.unconfirmed) hr.append(ucPill(r)); if (r.base) hr.append(basePill()); hr.append(statusPill(r));
   const x = control('', closeCard, 'card-close'); x.setAttribute('aria-label', 'ปิด กลับไปรายการ (Esc)'); x.title = 'กลับไปรายการ (Esc)'; x.append(build('span', 'ico ico-x'));
   hr.append(x); head.append(ht, hr);
@@ -1456,7 +1484,7 @@ function renderCard(latest, history) {
   cb.append(tl);
   const dl = build('dl', 'facts');
   const fact = (k, v) => { dl.append(build('dt', '', k)); const dd = build('dd'); if (typeof v === 'string') dd.textContent = v; else dd.append(v); dl.append(dd); };
-  fact('ชั้นถนน', r.layer === PENDING ? build('span', 'pill pending', r.layer) : build('span', 'tag', cleanLayer(r.layer)));
+  fact('ชั้นถนน', layTag(r)); if (r.laySrc) fact('ที่มาของชั้น', r.laySrc);
   fact('ประเภทงาน', r.type);
   fact('ผู้รายงาน', r.author || 'ไม่ระบุ');
   if (r.page) fact('หน้าที่มา', 'หน้า ' + r.page + ' ของ PDF Report ' + r.id);
@@ -1480,11 +1508,13 @@ function renderCard(latest, history) {
   body.replaceChildren(card, acts);
 }
 // ---------- ภาพตัดชั้นถนน ----------
-const SECTION = {x:130, y:119, face:489, dx:112, dy:-72, thick:[30,41,54,61,59],
-  mats:[['#373c3e','asphalt'],['#7a8382','gravel'],['#9b9182','gravel'],['#a47d57','gravel'],['#805e41','earth']]};
+const SECTION = {x:130, y:119, face:489, dx:112, dy:-72, total:245};
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
-function drawSection(canvas, kinds) {
-  const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, {x, y, face, dx, dy, thick, mats} = SECTION;
+/* 112ข · ภาพ 3 มิติ: ชั้นของใบงานหนากว่า สีเต็ม มีกรอบน้ำเงินและป้าย · ชั้นอื่นจางลง */
+function drawSection(canvas, items) {
+  const kinds = items.map(i => i.kind), cur = items.findIndex(i => i.current), n = items.length, big = cur < 0 ? 0 : 68;
+  const thick = items.map((_, i) => i === cur ? big : (SECTION.total - big) / (n - (cur < 0 ? 0 : 1))), mats = items.map(i => i.mat);
+  const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, {x, y, face, dx, dy} = SECTION;
   let seed = 6153; const rand = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return seed / 4294967296; };
   const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#dfebe4'); g.addColorStop(1, '#f1eadf'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = '#65706736'; ctx.beginPath(); ctx.ellipse(488, 362, 305, 47, -.05, 0, Math.PI * 2); ctx.fill();
@@ -1499,28 +1529,37 @@ function drawSection(canvas, kinds) {
     if (shadow) { ctx.fillStyle = '#14211c55'; ctx.fillRect(0, 0, w, h); }
     ctx.restore();
   }
-  function tint(pts, kind) {
+  function tint(pts, kind, on) {
     ctx.save(); poly(pts); ctx.clip();
+    if (!on && cur >= 0) { ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(0, 0, w, h); }
     if (kind === 'empty') {
       ctx.fillStyle = 'rgba(232,236,231,.66)'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = 'rgba(120,138,128,.45)'; ctx.lineWidth = 1.5;
       for (let i = -h; i < w; i += 11) { ctx.beginPath(); ctx.moveTo(i, h); ctx.lineTo(i + h, 0); ctx.stroke(); }
-    } else { ctx.fillStyle = hexA(statusStyle[kind].color, .55); ctx.fillRect(0, 0, w, h); }
+    } else { ctx.fillStyle = hexA(statusStyle[kind].color, on ? .62 : .4); ctx.fillRect(0, 0, w, h); }
     ctx.restore(); poly(pts); ctx.strokeStyle = '#1a221d40'; ctx.lineWidth = 1.2; ctx.stroke();
   }
   const roof = [[x, y], [x + dx, y + dy], [x + face + dx, y + dy], [x + face, y]];
   material(roof, '#4d5456', 'asphalt', false);
   ctx.save(); poly(roof); ctx.clip(); ctx.strokeStyle = '#f6f1d5'; ctx.lineWidth = 2.5; ctx.setLineDash([30, 18]); ctx.beginPath(); ctx.moveTo(x + 53, y + dy / 2); ctx.lineTo(x + face + 58, y + dy / 2); ctx.stroke(); ctx.restore();
-  tint(roof, kinds[0]);
+  tint(roof, kinds[0], cur === 0);
   let at = y;
   thick.forEach((t, i) => {
     const side = [[x + face, at], [x + face + dx, at + dy], [x + face + dx, at + t + dy], [x + face, at + t]], front = [[x, at], [x + face, at], [x + face, at + t], [x, at + t]];
-    material(side, mats[i][0], mats[i][1], true); material(front, mats[i][0], mats[i][1], false); tint(side, kinds[i]); tint(front, kinds[i]);
+    material(side, mats[i][0], mats[i][1], true); material(front, mats[i][0], mats[i][1], false); tint(side, kinds[i], i === cur); tint(front, kinds[i], i === cur);
     const cy = at + t / 2;
     ctx.strokeStyle = '#fffdf1be'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(93, cy); ctx.lineTo(156, cy); ctx.stroke();
-    ctx.fillStyle = statusStyle[kinds[i]].color; ctx.beginPath(); ctx.arc(72, cy, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), 72, cy);
+    ctx.fillStyle = statusStyle[kinds[i]].color; ctx.beginPath(); ctx.arc(72, cy, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), 72, cy + 1);
     at += t;
   });
+  if (cur >= 0) {
+    const t0 = y + thick.slice(0, cur).reduce((p, v) => p + v, 0), t1 = t0 + big;
+    ctx.strokeStyle = '#0062D9'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+    poly([[x, t0], [x + face, t0], [x + face + dx, t0 + dy], [x + face + dx, t1 + dy], [x + face, t1], [x, t1]]); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + face, t0); ctx.lineTo(x + face, t1); ctx.stroke();
+    ctx.font = "600 27px 'IBM Plex Sans Thai',sans-serif"; const txt = 'ใบงานนี้ · ' + items[cur].name, tw = ctx.measureText(txt).width + 36, cx = x + face / 2, cy = (t0 + t1) / 2;
+    ctx.fillStyle = '#0062D9'; ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - 23, tw, 46, 6); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, cx, cy + 1);
+  }
 }
 let sectionRow = null;
 function openSection(r) { sectionRow = r; state.sectionSide = r.sides[0]; renderSection(); if (!$('section-dialog').open) $('section-dialog').showModal(); }
@@ -1528,29 +1567,31 @@ function renderSection() {
   const r = sectionRow, {latest} = progress(), zone = {from:r.start, to:r.end, side:state.sectionSide};
   $('section-title').textContent = 'ภาพตัดชั้นถนน · STA ' + spanLabel(zone);
   const card = build('section', 'section-card'), head = build('div', 'section-head'), main = build('div');
-  main.append(build('h3', '', sideLabels[zone.side]), build('p', 'section-muted', 'สถานะสะสมถึง ' + dateBE(state.day) + (state.mode === 'demo' ? ' · ข้อมูลจำลอง' : '')));
+  const real = state.mode === 'reports', known = !real || (r.layer !== PENDING && r.layer !== NOLAYER && r.layer !== BASELAYER);
+  main.append(build('h3', '', known ? 'ใบงานนี้ทำชั้น ' + r.layer : r.layer === PENDING ? 'ยังไม่รู้ชั้นถนนของใบงานนี้' : r.layer === BASELAYER ? 'ยอดยกมา: งานก่อนใช้ระบบ ไม่แยกชั้น' : 'ใบงานนี้ไม่ใช่งานชั้นถนน'),
+    build('p', 'section-muted', r.id + ' · ' + r.work + ' · ' + (sideLabels[zone.side] || r.side || 'ไม่ระบุฝั่ง')), build('p', 'section-muted', 'สถานะสะสมถึง ' + dateBE(state.day) + (real ? '' : ' · ข้อมูลจำลอง')));
   const sides = build('div', 'side-choice');
   for (const s of r.sides) { const b = control(s, () => { state.sectionSide = s; renderSection(); }); b.setAttribute('aria-pressed', String(s === zone.side)); b.setAttribute('aria-label', sideLabels[s]); sides.append(b); }
   head.append(main, sides);
-  const order = [...demoLayers].reverse();
-  const data = order.map(l => state.mode === 'demo' ? layerStatus(l, zone, latest) : {kind:'empty', parts:[]});
+  // โครงการที่มีทั้งผิวแอสฟัลต์และผิวคอนกรีต: แสดงผิวคอนกรีตเฉพาะช่วงที่มีใบงานผิวคอนกรีต
+  let order = real ? projLayers.slice() : [...demoLayers].reverse();
+  if (real && order.some(l => layerDef(l).rigid) && order.includes('Wearing Course')) { const rg = order.find(l => layerDef(l).rigid), use = r.layer === rg || layerStatus(rg, zone, latest).parts.some(p => p.ids.length); order = order.filter(l => use ? l !== 'Wearing Course' && l !== 'Binder Course' : l !== rg); }
+  if (real && known && !order.includes(r.layer)) order.unshift(r.layer);
+  const data = order.map(l => layerStatus(l, zone, latest)), kl = k => real && k === 'empty' ? 'ยังไม่มีใบงาน' : statusStyle[k].label;
+  const demoMat = [['#373c3e','asphalt'],['#7a8382','gravel'],['#9b9182','gravel'],['#a47d57','gravel'],['#805e41','earth']];
   const canvas = build('canvas', 'section-visual'); canvas.width = 800; canvas.height = 400; canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'ภาพตัดชั้นถนน: ' + order.map((l, i) => (i + 1) + ' ' + l + ' ' + statusStyle[data[i].kind].label).join(', '));
-  drawSection(canvas, data.map(d => d.kind));
+  canvas.setAttribute('aria-label', 'ภาพตัดชั้นถนน: ' + order.map((l, i) => (i + 1) + ' ' + l + ' ' + kl(data[i].kind) + (l === r.layer ? ' (ใบงานนี้)' : '')).join(', '));
+  drawSection(canvas, data.map((d, i) => ({kind:d.kind, name:order[i], current:order[i] === r.layer, mat:(layerDef(order[i]) || {}).mat || demoMat[i] || ['#8b8f8a','gravel']})));
   const legend = build('div', 'section-legend');
-  for (const k of [...new Set(data.map(d => d.kind))]) { const s = build('span'); s.append(build('i', 'swatch ' + k), document.createTextNode(statusStyle[k].label)); legend.append(s); }
+  for (const k of [...new Set(data.map(d => d.kind))]) { const s = build('span'); s.append(build('i', 'swatch ' + k), document.createTextNode(kl(k))); legend.append(s); }
   legend.append(build('span', '', '· ภาพประกอบ ไม่อิงสเกลความหนา'));
   card.append(head, canvas, legend);
-  if (state.mode === 'reports') {
-    const n = build('div', 'section-notice', 'รายงานนี้อยู่ใน "' + PENDING + '" ทุกชั้นจึงแสดงเป็น "ไม่มีข้อมูล" · ชื่อและลำดับชั้นในภาพเป็นตัวอย่าง ระบบจริงจะใช้ลำดับจากการตั้งค่ากลุ่มเดิม');
-    n.append(control('ดูตัวอย่างสถานะแต่ละชั้น (ข้อมูลจำลอง)', () => { $('section-dialog').close(); changeSource('demo'); const d = groups.demo.find(x => x.id === 'DEMO-05'); selectRow(d.key); openSection(d); }));
-    card.append(n);
-  }
+  if (real && r.layer === PENDING) card.append(build('div', 'section-notice', 'จับคู่งาน "' + r.work + '" กับข้อ BOQ ก่อน แล้วชั้นจะขึ้นเองทุกใบงานที่ใช้ข้อความนี้'));
   const list = build('div', 'section-layers');
   order.forEach((l, i) => {
-    const d = data[i], item = build('div', 'section-layer'), num = build('span', 'layer-number', String(i + 1)); num.style.background = statusStyle[d.kind].color;
-    item.append(num, build('strong', '', l), build('span', 'layer-state', statusStyle[d.kind].label));
-    if (d.parts.length) { const t = build('span', 'layer-meter'); for (const p of d.parts) { const m = build('i', p.kind); m.style.flexGrow = String(p.to - p.from); m.title = spanLabel(p) + ' · ' + statusStyle[p.kind].label; t.append(m); } item.append(t); }
+    const d = data[i], item = build('div', 'section-layer' + (l === r.layer ? ' is-current' : '')), num = build('span', 'layer-number', String(i + 1)); num.style.background = statusStyle[d.kind].color;
+    item.append(num, build('strong', '', l), build('span', 'layer-state', kl(d.kind)));
+    if (d.parts.length) { const t = build('span', 'layer-meter'); for (const p of d.parts) { const m = build('i', p.kind); m.style.flexGrow = String(p.to - p.from); m.title = spanLabel(p) + ' · ' + kl(p.kind); t.append(m); } item.append(t); }
     list.append(item);
   });
   card.append(list);
@@ -2053,6 +2094,8 @@ function progList(P) {   // รายข้อ BOQ แนวตั้ง เร�
 function psTell(open) {   // บอกหน้าหลักว่าแผงล่างสูงเท่าไร (ให้ปุ่มสร้างใบงานไม่ทับ)
   requestAnimationFrame(() => { const t = $('progstrip').getBoundingClientRect().top; toParent({type:'ps', open, h: Math.max(0, Math.round(innerHeight - t))}); });
 }
+// v110 · มีหน้าต่าง (dialog) เปิดอยู่ → บอกหน้าหลักให้ซ่อนปุ่มสร้างใบงาน ไม่ให้ทับหน้าต่าง
+new MutationObserver(() => toParent({type:'dlg', open:[...document.querySelectorAll('dialog')].some(d => d.open)})).observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']});
 for (const ev of ['resize', 'scroll']) addEventListener(ev, () => { if (CTX.progress && !$('progstrip').hidden) psTell(!$('ps-body').hidden); }, {passive:true});
 function renderStrip() {   // v99 · แผงความคืบหน้าด้านล่าง (จอคอม): สรุป · S-Curve · รายข้อ BOQ · ย่อ/ขยายได้ · มือถือใช้ปุ่ม + แผง
   const P = CTX.progress, el = $('progstrip'); if (!P) return;
