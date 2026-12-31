@@ -1002,6 +1002,7 @@ $('proj').replaceChildren(...CTX.projects.map(p => { const o = build('option', '
 $('proj').value = CTX.project; $('op-proj').textContent = CTX.name || CTX.project;
 $('proj').onchange = () => toParent({type:'project', code:$('proj').value});
 if (!rawReports.length) {
+  toParent({type:'empty', on:true});   // v115 · หน้าหลักย้ายปุ่มสร้างใบงานไปมุมขวาล่าง
   // v111 · โครงการที่ยังไม่มีรายงาน: บอกว่าต้องทำอะไรต่อ + แผนที่ตำแหน่งโครงการ (แนวถนน หรือพิกัดโครงการ)
   const e = build('div', 'rp-empty'), al = Array.isArray(CTX.alignment) && CTX.alignment.length > 1 ? CTX.alignment : null, loc = Array.isArray(CTX.loc) ? CTX.loc : null;
   e.append(build('b', '', CTX.projects.length ? 'ยังไม่มีรายงานของโครงการนี้' : 'ยังไม่มีโครงการที่มีรายงาน'),
